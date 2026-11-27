@@ -1,0 +1,13 @@
+{
+  "name": "pipe-flow-3d-video",
+  "version": "1.0.0",
+  "description": "3D Isometric Hydraulic Simulation Video",
+  "scripts": {
+    "render": "node render.js"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.2.0",
+    "puppeteer": "^21.5.0",
+    "three": "^0.160.0"
+  }
+}

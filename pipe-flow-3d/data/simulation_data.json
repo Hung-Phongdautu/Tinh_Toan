@@ -1,0 +1,138 @@
+{
+  "project_info": {
+    "title": "HỆ THỐNG CẤP NƯỚC KHU ĐÔ THỊ ABC",
+    "category": "Hạng mục: Tuyến ống truyền tải chính (Giai đoạn 1)"
+  },
+  "timeline": [
+    {
+      "time": 0,
+      "description": "Khởi động trạm bơm, nước bắt đầu được đẩy vào tuyến ống chính.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.16,
+        "pressure": 50.0,
+        "flowrate": 8.0
+      }
+    },
+    {
+      "time": 300,
+      "description": "Khởi động trạm bơm, nước bắt đầu được đẩy vào tuyến ống chính.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.16,
+        "pressure": 50.0,
+        "flowrate": 8.0
+      }
+    },
+    {
+      "time": 600,
+      "description": "Khởi động trạm bơm, nước bắt đầu được đẩy vào tuyến ống chính.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.16,
+        "pressure": 50.0,
+        "flowrate": 8.0
+      }
+    },
+    {
+      "time": 900,
+      "description": "Khởi động trạm bơm, nước bắt đầu được đẩy vào tuyến ống chính.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.16,
+        "pressure": 50.0,
+        "flowrate": 8.0
+      }
+    },
+    {
+      "time": 1200,
+      "description": "Lưu lượng tăng dần, vận tốc dòng chảy ổn định trong giới hạn cho phép.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.16,
+        "pressure": 50.0,
+        "flowrate": 8.0
+      }
+    },
+    {
+      "time": 1500,
+      "description": "Lưu lượng tăng dần, vận tốc dòng chảy ổn định trong giới hạn cho phép.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.16,
+        "pressure": 50.0,
+        "flowrate": 8.0
+      }
+    },
+    {
+      "time": 1800,
+      "description": "Lưu lượng tăng dần, vận tốc dòng chảy ổn định trong giới hạn cho phép.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.16,
+        "pressure": 50.0,
+        "flowrate": 8.0
+      }
+    },
+    {
+      "time": 2100,
+      "description": "Kiểm tra áp suất tại các điểm nút, đảm bảo không vượt ngưỡng an toàn.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.16,
+        "pressure": 50.0,
+        "flowrate": 8.0
+      }
+    },
+    {
+      "time": 2400,
+      "description": "Kiểm tra áp suất tại các điểm nút, đảm bảo không vượt ngưỡng an toàn.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.16,
+        "pressure": 50.0,
+        "flowrate": 8.0
+      }
+    },
+    {
+      "time": 2700,
+      "description": "Kiểm tra áp suất tại các điểm nút, đảm bảo không vượt ngưỡng an toàn.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.16,
+        "pressure": 50.0,
+        "flowrate": 8.0
+      }
+    },
+    {
+      "time": 3000,
+      "description": "Hệ thống vận hành ổn định, cung cấp nước đến các khu vực tiêu thụ.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.16,
+        "pressure": 50.0,
+        "flowrate": 8.0
+      }
+    },
+    {
+      "time": 3300,
+      "description": "Hệ thống vận hành ổn định, cung cấp nước đến các khu vực tiêu thụ.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.16,
+        "pressure": 50.0,
+        "flowrate": 8.0
+      }
+    },
+    {
+      "time": 3600,
+      "description": "Hệ thống vận hành ổn định, cung cấp nước đến các khu vực tiêu thụ.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.16,
+        "pressure": 50.0,
+        "flowrate": 8.0
+      }
+    }
+  ]
+}

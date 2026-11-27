@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Mô phỏng công trình</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="canvas-container"></div>
+    
+    <div class="ui-layer">
+        <div class="header">
+            <h1 id="video-title">Đang tải...</h1>
+            <h2 id="video-category"></h2>
+        </div>
+
+        <div class="description-box">
+            <p id="video-desc"></p>
+        </div>
+
+        <div class="dashboard">
+            <h3>THÔNG SỐ TÍNH TOÁN</h3>
+            <div class="data-row">
+                <span class="label">Đường kính (m):</span>
+                <span class="value" id="val-d">0.00</span>
+            </div>
+            <div class="data-row">
+                <span class="label">Vận tốc (m/s):</span>
+                <span class="value" id="val-v">0.00</span>
+            </div>
+            <div class="data-row">
+                <span class="label">Áp suất (m):</span>
+                <span class="value" id="val-p">0.0</span>
+            </div>
+            <div class="data-row">
+                <span class="label">Lưu lượng (L/s):</span>
+                <span class="value" id="val-q">0.0</span>
+            </div>
+        </div>
+    </div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "../node_modules/three/build/three.module.js"
+        }
+      }
+    </script>
+    <script type="module" src="main.js"></script>
+</body>
+</html>
