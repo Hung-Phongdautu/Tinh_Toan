@@ -1,0 +1,17 @@
+# t: tỉ lệ thời lượng video (0 = đầu, 1 = cuối)
+# cam: vị trí camera 3D (x,y,z), focal: điểm nhìn
+# Ống nằm dọc trục x từ 0 đến 10, bán kính 0.5; profile vận tốc nằm trên mặt y = 0.
+# Góc máy nên khớp với nội dung thuyết minh ở mốc thời gian tương ứng.
+keyframes:
+  - t: 0.0          # toàn cảnh đoạn ống
+    cam: [5, -14, 6]
+    focal: [5, 0, 0]
+  - t: 0.3          # tiến lại gần đầu ống
+    cam: [2, -7, 2.5]
+    focal: [3, 0, 0]
+  - t: 0.6          # nhìn ngang, thấy rõ profile parabol
+    cam: [5, -6, 0.3]
+    focal: [5, 0, 0]
+  - t: 1.0          # lùi ra phía sau, nhìn chéo theo chiều dòng chảy
+    cam: [-3, -6, 4]
+    focal: [6, 0, 0]

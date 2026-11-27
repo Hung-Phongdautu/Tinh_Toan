@@ -1,0 +1,37 @@
+video:
+  fps: 10
+  resolution: [1600, 1200]       # kích thước frame cố định (px)
+  background: "white"
+  substeps: 8                    # số frame nội suy giữa 2 timestep thuỷ lực
+
+plan_view:
+  show_colorbar: false           # tắt colorbar — vận tốc chỉ thể hiện bằng màu ống
+  show_node_labels: false        # không hiện tên node / ID ống
+  show_title: false              # không hiện tiêu đề dự án
+  show_axis: false               # tắt trục toạ độ
+  velocity_range: [0.0, 1.0]     # dải màu vận tốc (m/s)
+  link_width: 6
+
+hydraulic_overlays:              # chỉ những gì liệt kê ở đây mới được vẽ
+  - type: pressure
+    position: top_left
+    format: "Áp suất TB: {value:.2f} m"
+  - type: flowrate
+    position: top_right
+    format: "Lưu lượng tổng: {value:.2f} L/s"
+  - type: headloss
+    position: bottom_left
+    format: "Tổn thất TB: {value:.3f} m/km"
+  # type: velocity -> đã thể hiện bằng màu ống, không cần text
+
+callout:
+  enabled: true
+  center: [760, 270]             # pixel trong plan view (khoảng trống phía trên tuyến ống)
+  radius: 180
+  pipe: "P3"                     # ống được phóng to; mũi tên xuất phát từ giữa ống này
+  arrow_from: [820, 520]         # dùng khi không khai báo `pipe`
+  arrow_color: [40, 40, 40, 255]
+  border_color: [255, 255, 255, 255]
+  border_width: 5
+  camera_keyframes_file: "config/camera_keyframes.yaml"
+  vmax: 1.0                      # vận tốc ứng với mũi tên dài nhất trong 3D
