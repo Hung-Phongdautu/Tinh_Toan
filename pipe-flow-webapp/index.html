@@ -1,4 +1,11 @@
 <!DOCTYPE html>
+<!--
+  Thủy lực tuyến ống — Copyright (C) 2026 Hung-Phongdautu
+  SPDX-License-Identifier: GPL-3.0-or-later
+  Chương trình này là phần mềm tự do: bạn có thể phân phối lại và/hoặc sửa đổi theo các điều khoản
+  của Giấy phép Công cộng GNU (GPL) phiên bản 3, hoặc (tuỳ chọn) phiên bản mới hơn, do FSF công bố.
+  Chương trình được phân phối với hy vọng hữu ích nhưng KHÔNG CÓ BẤT KỲ BẢO HÀNH NÀO. Xem tệp LICENSE.
+-->
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
@@ -122,6 +129,9 @@ svg.spark { width: 100%; height: 86px; display: block; }
 label.chk { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; cursor: pointer; }
 label.chk input { accent-color: var(--accent); width: 15px; height: 15px; }
 
+.legal { font-size: 11px; color: var(--muted); text-align: center; padding: 2px 4px 4px; line-height: 1.5; }
+.legal a { color: #7dd3fc; text-decoration: none; }
+.legal a:hover { text-decoration: underline; }
 #toast { position: fixed; z-index: 40; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 80px); transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: #bfe9ff; opacity: 0; transition: opacity .25s; pointer-events: none; }
 #toast.show { opacity: 1; }
 #err { position: fixed; inset: 0; display: none; place-items: center; z-index: 50; padding: 24px; text-align: center; color: var(--muted); }
@@ -263,6 +273,9 @@ label.chk input { accent-color: var(--accent); width: 15px; height: 15px; }
       </section>
     </div>
 
+    <p class="legal">© 2026 Hung-Phongdautu · Phần mềm tự do theo
+      <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GPL-3.0</a>, không có bảo hành ·
+      <a href="https://github.com/Hung-Phongdautu/Tinh_Toan/tree/main/pipe-flow-webapp" target="_blank" rel="noopener">Mã nguồn</a></p>
   </div>
 </aside>
 

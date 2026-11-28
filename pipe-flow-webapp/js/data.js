@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Thủy lực tuyến ống — Copyright (C) 2026 Hung-Phongdautu
+// Phần mềm tự do theo GNU GPL phiên bản 3 hoặc mới hơn; KHÔNG CÓ BẢO HÀNH. Xem tệp LICENSE.
+
 // Kết quả mô phỏng EPANET (WNTR) — sinh từ pipe-flow-3d/data_exporter.py
 // Mạng: bể R1 (H = 50 m) → P1 DN250, L = 250 m → J1 → P2 DN150, L = 200 m → J2
 // Mỗi dòng: [thời điểm (s), v_P1 (m/s), p_J1 (m), Q_P1 (L/s), v_P2 (m/s), p_J2 (m), Q_P2 (L/s)]

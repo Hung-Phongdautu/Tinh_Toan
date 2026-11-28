@@ -1,3 +1,7 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Thủy lực tuyến ống — Copyright (C) 2026 Hung-Phongdautu
+// Phần mềm tự do theo GNU GPL phiên bản 3 hoặc mới hơn; KHÔNG CÓ BẢO HÀNH. Xem tệp LICENSE.
+
 import * as THREE from 'three';
 import { createOverview } from './overview.js';
 import { createCfd, MATERIALS } from './cfd.js';

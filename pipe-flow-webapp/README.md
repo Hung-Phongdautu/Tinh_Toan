@@ -34,3 +34,15 @@ three.js r160 tải từ jsDelivr, font từ Google Fonts — cần mạng khi m
 | `js/data.js` | Kết quả mô phỏng EPANET nhúng sẵn (13 bước × 5 phút) |
 
 Cập nhật số liệu: chạy lại `pipe-flow-3d/data_exporter.py` rồi chép giá trị vào `ROWS` trong `js/data.js`.
+
+## Giấy phép
+
+Copyright (C) 2026 Hung-Phongdautu.
+
+Web app này là phần mềm tự do theo **GNU General Public License phiên bản 3 hoặc mới hơn**
+(`GPL-3.0-or-later`), toàn văn trong tệp [`LICENSE`](LICENSE). Bạn được dùng, sao chép, sửa đổi và
+phân phối lại; mọi bản phân phối (kể cả bản sửa đổi, kể cả khi đăng lên web) phải giữ nguyên giấy
+phép GPL-3.0, giữ thông báo bản quyền và công khai mã nguồn tương ứng. Phần mềm không kèm bảo hành.
+
+Thành phần bên thứ ba: three.js (MIT), font Be Vietnam Pro và JetBrains Mono (SIL OFL 1.1) — đều
+tương thích với GPL-3.0.
