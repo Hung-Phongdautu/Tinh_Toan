@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Thủy lực tuyến ống</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Bố cục: khung 3D toàn màn hình, thanh trên cố định, bảng điều khiển kính mờ bên phải (điện thoại: tấm trượt dưới) */
+:root {
+  --ink: #0a0f1a;          /* nền xa */
+  --panel: rgba(13, 20, 34, 0.86);
+  --panel-2: rgba(22, 32, 52, 0.9);
+  --line: rgba(125, 180, 230, 0.18);
+  --fg: #e6edf6;
+  --muted: #93a3b8;
+  --accent: #38bdf8;       /* xanh nước */
+  --ok: #34d399; --warn: #fbbf24; --bad: #fb7185;
+  --f-ui: 'Be Vietnam Pro', 'Segoe UI', system-ui, sans-serif;
+  --f-num: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --r: 14px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; background: var(--ink); color: var(--fg); font: 14px/1.45 var(--f-ui); -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num { font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+
+#stage { position: fixed; inset: 0; }
+#stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+.glass { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 12px 32px -8px rgba(0,0,0,.55); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+
+/* ---------- thanh trên ---------- */
+header.top {
+  position: fixed; z-index: 20; left: 0; right: 0; top: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + 12px) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: none;
+}
+header.top > * { pointer-events: auto; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 8px 14px 8px 10px; min-width: 0; }
+.brand svg { width: 34px; height: 34px; flex: none; }
+.brand h1 { margin: 0; font-size: 15px; font-weight: 800; letter-spacing: .2px; white-space: nowrap; }
+.brand p { margin: 0; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.tabs { display: flex; padding: 4px; gap: 4px; }
+.tabs button, .seg button { border: 0; background: transparent; padding: 7px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.tabs button[aria-selected="true"] { background: rgba(56,189,248,.18); color: #bfe9ff; box-shadow: inset 0 0 0 1px rgba(56,189,248,.45); }
+.tabs button:hover, .seg button:hover { color: var(--fg); }
+.spacer { flex: 1; }
+.seg { display: flex; padding: 4px; gap: 2px; }
+.seg button { font-size: 12px; padding: 6px 10px; }
+.seg button.on { background: rgba(255,255,255,.08); color: var(--fg); }
+#panel-toggle { display: none; border: 0; padding: 9px 14px; font-weight: 700; font-size: 12.5px; color: #bfe9ff; cursor: pointer; }
+
+/* ---------- nhãn 3D ---------- */
+#pins { position: fixed; inset: 0; z-index: 10; pointer-events: none; overflow: hidden; }
+.pin { position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; pointer-events: auto; cursor: pointer; border: 0; background: none; padding: 0; }
+.pin span { background: rgba(10,15,26,.82); border: 1px solid rgba(255,255,255,.18); color: #fff; font-size: 12.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px; white-space: nowrap; box-shadow: 0 6px 16px rgba(0,0,0,.35); transition: background .2s, border-color .2s; }
+.pin i { width: 2px; height: 18px; background: rgba(255,255,255,.75); }
+.pin b { width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(56,189,248,.55); }
+.pin.on span { background: var(--accent); color: #04263a; border-color: var(--accent); }
+.pin:hover span { border-color: var(--accent); }
+
+/* ---------- bảng điều khiển ---------- */
+#panel {
+  position: fixed; z-index: 15; display: flex; flex-direction: column; overflow: hidden;
+  top: calc(env(safe-area-inset-top, 0px) + 76px); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  right: max(16px, env(safe-area-inset-right, 0px)); width: 372px;
+}
+#panel .scroll { overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+#panel .scroll::-webkit-scrollbar { width: 6px; } #panel .scroll::-webkit-scrollbar-thumb { background: rgba(148,163,184,.35); border-radius: 9px; }
+.view[hidden] { display: none !important; }
+.sec { background: var(--panel-2); border: 1px solid rgba(255,255,255,.05); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.sec h2 { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.big { font-size: 26px; font-weight: 700; }
+.small { font-size: 12px; color: var(--muted); }
+.btn { border: 1px solid rgba(56,189,248,.45); background: rgba(56,189,248,.16); color: #bfe9ff; border-radius: 10px; padding: 7px 12px; font-weight: 700; font-size: 12.5px; cursor: pointer; }
+.btn:hover { background: rgba(56,189,248,.28); }
+.btn.ghost { border-color: rgba(255,255,255,.12); background: rgba(255,255,255,.04); color: var(--fg); font-weight: 600; }
+.btn.wide { width: 100%; padding: 10px 12px; font-size: 13.5px; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 9px; background: rgba(71,85,105,.7); outline: none; margin: 6px 0; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); border: 2px solid var(--ink); box-shadow: 0 0 10px rgba(56,189,248,.6); cursor: pointer; }
+input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border-radius: 50%; background: var(--accent); border: 2px solid var(--ink); cursor: pointer; }
+.ticks { display: flex; justify-content: space-between; font-size: 10.5px; color: #64748b; }
+
+.pipe-card { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.cell { background: rgba(0,0,0,.22); border-radius: 9px; padding: 7px 8px; min-width: 0; }
+.cell .k { font-size: 10.5px; color: var(--muted); }
+.cell .v { font-size: 16px; font-weight: 700; }
+.cell .u { font-size: 10.5px; color: #7dd3fc; margin-left: 2px; }
+.chip { font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px; letter-spacing: .2px; white-space: nowrap; }
+.chip.ok { background: rgba(52,211,153,.16); color: #a7f3d0; box-shadow: inset 0 0 0 1px rgba(52,211,153,.4); }
+.chip.warn { background: rgba(251,191,36,.15); color: #fde68a; box-shadow: inset 0 0 0 1px rgba(251,191,36,.4); }
+.chip.bad { background: rgba(251,113,133,.15); color: #fecdd3; box-shadow: inset 0 0 0 1px rgba(251,113,133,.4); }
+.chip.info { background: rgba(56,189,248,.15); color: #bae6fd; box-shadow: inset 0 0 0 1px rgba(56,189,248,.4); }
+
+.comp { display: flex; flex-direction: column; gap: 4px; }
+.comp button { text-align: left; border: 1px solid transparent; background: rgba(255,255,255,.03); border-radius: 10px; padding: 8px 10px; cursor: pointer; display: grid; gap: 2px; }
+.comp button:hover { background: rgba(255,255,255,.06); }
+.comp button.on { border-color: rgba(56,189,248,.5); background: rgba(56,189,248,.1); }
+.comp b { font-size: 13px; }
+.comp small { font-size: 11.5px; color: var(--muted); display: none; }
+.comp button.on small { display: block; }
+
+svg.spark { width: 100%; height: 86px; display: block; }
+.grid4 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.grid4 .cell .v { font-size: 17px; }
+.mats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.mats button, .pt button { border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); border-radius: 9px; padding: 7px 4px; font-size: 11.5px; font-weight: 600; cursor: pointer; color: var(--fg); }
+.mats button.on, .pt button.on { border-color: rgba(56,189,248,.55); background: rgba(56,189,248,.2); color: #bfe9ff; }
+.pt { display: flex; gap: 5px; flex-wrap: wrap; }
+.pt button { padding: 6px 10px; }
+.legend-bar { height: 10px; border-radius: 9px; background: linear-gradient(90deg, #1d4ed8 0%, #06b6d4 35%, #22c55e 60%, #eab308 82%, #ef4444 100%); }
+label.chk { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; cursor: pointer; }
+label.chk input { accent-color: var(--accent); width: 15px; height: 15px; }
+
+#toast { position: fixed; z-index: 40; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 80px); transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: #bfe9ff; opacity: 0; transition: opacity .25s; pointer-events: none; }
+#toast.show { opacity: 1; }
+#err { position: fixed; inset: 0; display: none; place-items: center; z-index: 50; padding: 24px; text-align: center; color: var(--muted); }
+
+/* ---------- điện thoại ---------- */
+@media (max-width: 760px) {
+  .brand p { display: none; }
+  .brand { padding: 6px 10px 6px 8px; }
+  .brand svg { width: 28px; height: 28px; }
+  .tabs button { padding: 6px 9px; font-size: 12px; }
+  #panel-toggle { display: block; }
+  .seg { order: 5; }
+  #panel { top: auto; left: max(10px, env(safe-area-inset-left, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); width: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); max-height: 48vh; transition: transform .3s, opacity .3s; }
+  #panel.closed { transform: translateY(calc(100% + 20px)); opacity: 0; pointer-events: none; }
+  .pin span { font-size: 11px; padding: 4px 8px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="pins" aria-hidden="false"></div>
+
+<header class="top">
+  <div class="brand glass">
+    <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="rgba(56,189,248,.16)" stroke="rgba(56,189,248,.5)"/><path d="M6 12h22M6 22h22" stroke="#7dd3fc" stroke-width="2" fill="none"/><path d="M10 17h13m-3-2.5 3 2.5-3 2.5" stroke="#38bdf8" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div><h1>Thủy lực tuyến ống</h1><p>Mạng cấp nước R1 → P1 DN250 → P2 DN150</p></div>
+  </div>
+  <nav class="tabs glass" role="tablist" aria-label="Chế độ xem">
+    <button id="tab-overview" role="tab" aria-selected="true" data-view="overview">Tổng quan hệ thống</button>
+    <button id="tab-cfd" role="tab" aria-selected="false" data-view="cfd">Dòng chảy trong ống</button>
+  </nav>
+  <div class="spacer"></div>
+  <div class="seg glass" id="cam-overview" aria-label="Góc nhìn">
+    <button data-cam="home" class="on">Toàn cảnh</button>
+    <button data-cam="main">Ống chính</button>
+    <button data-cam="pump">Trạm bơm</button>
+  </div>
+  <div class="seg glass" id="cam-cfd" aria-label="Góc nhìn" hidden>
+    <button data-cam="iso" class="on">Phối cảnh</button>
+    <button data-cam="cross">Mặt cắt ngang</button>
+    <button data-cam="side">Dọc trục</button>
+  </div>
+  <button id="panel-toggle" class="glass" aria-controls="panel">Thông số</button>
+</header>
+
+<aside id="panel" class="glass" aria-label="Bảng thông số">
+  <div class="scroll">
+
+    <!-- ========== TỔNG QUAN ========== -->
+    <div class="view" id="view-overview">
+      <section class="sec">
+        <h2>Thời điểm mô phỏng <span class="chip info" id="ov-regime">EPANET · Hazen-Williams</span></h2>
+        <div class="row">
+          <div><span class="big num" id="ov-clock">00:00</span> <span class="small">/ 60:00 phút</span></div>
+          <button class="btn" id="ov-play" aria-label="Phát hoặc tạm dừng">❚❚ Tạm dừng</button>
+        </div>
+        <input id="ov-scrub" type="range" min="0" max="3600" step="1" value="0" aria-label="Thời điểm mô phỏng (giây)">
+        <svg class="spark" id="ov-spark" viewBox="0 0 320 86" role="img" aria-label="Lưu lượng ống chính theo thời gian"></svg>
+      </section>
+
+      <section class="sec">
+        <h2><span>Ống chính P1 · DN250 · L = 250 m</span><span class="chip" id="ov-main-chip"></span></h2>
+        <div class="pipe-card">
+          <div class="cell"><div class="k">Vận tốc</div><span class="v num" id="ov-main-v">0.00</span><span class="u">m/s</span></div>
+          <div class="cell"><div class="k">Lưu lượng</div><span class="v num" id="ov-main-q">0.0</span><span class="u">L/s</span></div>
+          <div class="cell"><div class="k">Áp lực J1</div><span class="v num" id="ov-main-p">0.0</span><span class="u">m</span></div>
+        </div>
+        <h2><span>Ống nhánh P2 · DN150 · L = 200 m</span><span class="chip" id="ov-br-chip"></span></h2>
+        <div class="pipe-card">
+          <div class="cell"><div class="k">Vận tốc</div><span class="v num" id="ov-br-v">0.00</span><span class="u">m/s</span></div>
+          <div class="cell"><div class="k">Lưu lượng</div><span class="v num" id="ov-br-q">0.0</span><span class="u">L/s</span></div>
+          <div class="cell"><div class="k">Áp lực J2</div><span class="v num" id="ov-br-p">0.0</span><span class="u">m</span></div>
+        </div>
+        <button class="btn wide" id="ov-open-cfd">Mở dòng chảy trong ống chính →</button>
+      </section>
+
+      <section class="sec">
+        <h2>Thành phần công trình</h2>
+        <div class="comp" id="ov-comp"></div>
+      </section>
+    </div>
+
+    <!-- ========== DÒNG CHẢY TRONG ỐNG ========== -->
+    <div class="view" id="view-cfd" hidden>
+      <section class="sec">
+        <h2>Nạp từ mạng lưới</h2>
+        <div class="pt" id="cfd-load">
+          <button data-pipe="main">P1 · DN250</button>
+          <button data-pipe="branch">P2 · DN150</button>
+        </div>
+        <div class="small" id="cfd-load-note">Lấy Q và D của ống tại thời điểm đang xem ở tab Tổng quan.</div>
+      </section>
+
+      <section class="sec">
+        <div>
+          <div class="row"><label for="cfd-q"><b>Lưu lượng Q</b></label><div class="num"><b id="cfd-q-val" style="color:var(--accent)">35.0</b> <span class="small">L/s (<span id="cfd-q-m3h">126.0</span> m³/h)</span></div></div>
+          <input id="cfd-q" type="range" min="0.1" max="250" step="0.1" value="35">
+          <div class="ticks num"><span>0,1</span><span>125</span><span>250 L/s</span></div>
+        </div>
+        <div>
+          <div class="row"><label for="cfd-d"><b>Đường kính trong D</b></label><div class="num"><span class="small">DN</span><b id="cfd-d-val" style="color:var(--ok)">200</b> <span class="small">mm</span></div></div>
+          <input id="cfd-d" type="range" min="50" max="500" step="10" value="200">
+          <div class="ticks num"><span>DN50</span><span>DN250</span><span>DN500</span></div>
+        </div>
+        <div>
+          <div class="row"><b>Vật liệu ống</b><span class="small num" id="cfd-eps">ε = 0.007 mm</span></div>
+          <div class="mats" id="cfd-mats"></div>
+        </div>
+        <div class="row" style="flex-wrap:wrap">
+          <div class="pt" id="cfd-type">
+            <button data-type="straight" class="on">Ống thẳng</button>
+            <button data-type="elbow">Cút cong 90°</button>
+          </div>
+          <label class="chk"><input type="checkbox" id="cfd-profile" checked> Mặt cắt vận tốc</label>
+        </div>
+        <div class="row">
+          <button class="btn ghost" id="cfd-play">❚❚ Tạm dừng</button>
+          <button class="btn ghost" id="cfd-reset">Rải lại hạt</button>
+        </div>
+      </section>
+
+      <section class="sec">
+        <h2>Thông số thủy lực <span class="chip" id="cfd-regime"></span></h2>
+        <div class="grid4">
+          <div class="cell"><div class="k">Vận tốc TB (v = Q/A)</div><span class="v num" id="cfd-v">0</span><span class="u">m/s</span></div>
+          <div class="cell"><div class="k">Vận tốc tâm ống</div><span class="v num" id="cfd-vmax" style="color:var(--warn)">0</span><span class="u">m/s</span></div>
+          <div class="cell"><div class="k">Số Reynolds</div><span class="v num" id="cfd-re">0</span></div>
+          <div class="cell"><div class="k">Tổn thất hf / 100 m</div><span class="v num" id="cfd-hf" style="color:var(--ok)">0</span><span class="u">m</span></div>
+        </div>
+        <div class="row small"><span>Hệ số Darcy f = <b class="num" id="cfd-f" style="color:var(--fg)">0</b></span><span>ν (20 °C) = <span class="num">1.004×10⁻⁶</span> m²/s</span></div>
+      </section>
+
+      <section class="sec">
+        <h2>Vận tốc cục bộ v(r) <span class="num">m/s</span></h2>
+        <div class="legend-bar"></div>
+        <div class="ticks num"><span>0.00</span><span id="cfd-leg-mid">0.75</span><span id="cfd-leg-max">1.50</span></div>
+        <div class="ticks"><span>Thành ống (r = R)</span><span>Tâm ống (r = 0)</span></div>
+      </section>
+    </div>
+
+  </div>
+</aside>
+
+<div id="toast" class="glass" role="status"></div>
+<div id="err">Không khởi tạo được WebGL trên thiết bị này. Hãy mở bằng trình duyệt mới hơn hoặc bật tăng tốc phần cứng.</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Mô phỏng công trình</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="canvas-container"></div>
+
+    <div class="ui-layer">
+        <svg id="arrows" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                    <path d="M0,0 L10,5 L0,10 z" fill="#ffffff"/>
+                </marker>
+                <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000" flood-opacity="0.45"/>
+                </filter>
+            </defs>
+        </svg>
+
+        <div class="header">
+            <h1 id="video-title">Đang tải...</h1>
+            <h2 id="video-category"></h2>
+        </div>
+
+        <div class="label" id="lbl-intake"><b></b><span></span></div>
+        <div class="label" id="lbl-pump"><b></b><span></span></div>
+        <div class="label" id="lbl-dist_top"><b></b><span></span></div>
+        <div class="label light" id="lbl-main"><b></b><span></span></div>
+        <div class="label light" id="lbl-dist_bottom"><b></b><span></span></div>
+
+        <div class="bottom-band">
+            <div class="description-box">
+                <p id="video-desc"></p>
+            </div>
+            <div class="dashboard">
+                <h3>THÔNG SỐ TÍNH TOÁN · ỐNG CHÍNH</h3>
+                <div class="cells">
+                    <div class="cell"><span class="label-s">Đường kính</span><span class="value" id="val-d">0.00</span><span class="unit">m</span></div>
+                    <div class="cell"><span class="label-s">Vận tốc</span><span class="value" id="val-v">0.00</span><span class="unit">m/s</span></div>
+                    <div class="cell"><span class="label-s">Áp suất</span><span class="value" id="val-p">0.0</span><span class="unit">m</span></div>
+                    <div class="cell"><span class="label-s">Lưu lượng</span><span class="value" id="val-q">0.0</span><span class="unit">L/s</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "../node_modules/three/build/three.module.js",
+          "three/addons/": "../node_modules/three/examples/jsm/"
+        }
+      }
+    </script>
+    <script type="module" src="main.js"></script>
+</body>
+</html>

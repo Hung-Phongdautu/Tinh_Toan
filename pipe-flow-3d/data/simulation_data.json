@@ -1,0 +1,238 @@
+{
+  "project_info": {
+    "title": "HỆ THỐNG ĐƯỜNG ỐNG CẤP NƯỚC",
+    "category": "Tuyến ống truyền tải chính (Giai đoạn 1)"
+  },
+  "labels": {
+    "intake": [
+      "Cửa thu nước",
+      "điểm lấy nước từ sông"
+    ],
+    "pump": [
+      "Trạm bơm",
+      "nhà đặt cụm máy bơm"
+    ],
+    "dist_top": [
+      "Tuyến ống phân phối",
+      "ống nhánh nhỏ hơn"
+    ],
+    "main": [
+      "Tuyến ống chính",
+      "ống đường kính lớn"
+    ],
+    "dist_bottom": [
+      "Ống phân phối",
+      "ống nhánh chờ lắp đặt"
+    ]
+  },
+  "timeline": [
+    {
+      "time": 0,
+      "description": "Nước thô được lấy từ sông qua cửa thu nước có song chắn rác.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.07,
+        "pressure": 50.0,
+        "flowrate": 3.2
+      },
+      "branch_data": {
+        "diameter": 0.15,
+        "velocity": 0.07,
+        "pressure": 48.0,
+        "flowrate": 1.2
+      }
+    },
+    {
+      "time": 300,
+      "description": "Nước thô được lấy từ sông qua cửa thu nước có song chắn rác.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.07,
+        "pressure": 50.0,
+        "flowrate": 3.2
+      },
+      "branch_data": {
+        "diameter": 0.15,
+        "velocity": 0.07,
+        "pressure": 48.0,
+        "flowrate": 1.2
+      }
+    },
+    {
+      "time": 600,
+      "description": "Nước thô được lấy từ sông qua cửa thu nước có song chắn rác.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.13,
+        "pressure": 50.0,
+        "flowrate": 6.4
+      },
+      "branch_data": {
+        "diameter": 0.15,
+        "velocity": 0.14,
+        "pressure": 47.9,
+        "flowrate": 2.4
+      }
+    },
+    {
+      "time": 900,
+      "description": "Nước thô được lấy từ sông qua cửa thu nước có song chắn rác.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.13,
+        "pressure": 50.0,
+        "flowrate": 6.4
+      },
+      "branch_data": {
+        "diameter": 0.15,
+        "velocity": 0.14,
+        "pressure": 47.9,
+        "flowrate": 2.4
+      }
+    },
+    {
+      "time": 1200,
+      "description": "Trạm bơm đẩy nước vào tuyến ống chính đường kính lớn.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.2,
+        "pressure": 49.9,
+        "flowrate": 9.6
+      },
+      "branch_data": {
+        "diameter": 0.15,
+        "velocity": 0.2,
+        "pressure": 47.9,
+        "flowrate": 3.6
+      }
+    },
+    {
+      "time": 1500,
+      "description": "Trạm bơm đẩy nước vào tuyến ống chính đường kính lớn.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.2,
+        "pressure": 49.9,
+        "flowrate": 9.6
+      },
+      "branch_data": {
+        "diameter": 0.15,
+        "velocity": 0.2,
+        "pressure": 47.9,
+        "flowrate": 3.6
+      }
+    },
+    {
+      "time": 1800,
+      "description": "Trạm bơm đẩy nước vào tuyến ống chính đường kính lớn.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.26,
+        "pressure": 49.9,
+        "flowrate": 12.8
+      },
+      "branch_data": {
+        "diameter": 0.15,
+        "velocity": 0.27,
+        "pressure": 47.8,
+        "flowrate": 4.8
+      }
+    },
+    {
+      "time": 2100,
+      "description": "Tuyến ống chính đặt trên lớp đệm đá dăm, đang lắp đặt các đoạn ống mới.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.26,
+        "pressure": 49.9,
+        "flowrate": 12.8
+      },
+      "branch_data": {
+        "diameter": 0.15,
+        "velocity": 0.27,
+        "pressure": 47.8,
+        "flowrate": 4.8
+      }
+    },
+    {
+      "time": 2400,
+      "description": "Tuyến ống chính đặt trên lớp đệm đá dăm, đang lắp đặt các đoạn ống mới.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.29,
+        "pressure": 49.9,
+        "flowrate": 14.4
+      },
+      "branch_data": {
+        "diameter": 0.15,
+        "velocity": 0.31,
+        "pressure": 47.7,
+        "flowrate": 5.4
+      }
+    },
+    {
+      "time": 2700,
+      "description": "Tuyến ống chính đặt trên lớp đệm đá dăm, đang lắp đặt các đoạn ống mới.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.29,
+        "pressure": 49.9,
+        "flowrate": 14.4
+      },
+      "branch_data": {
+        "diameter": 0.15,
+        "velocity": 0.31,
+        "pressure": 47.7,
+        "flowrate": 5.4
+      }
+    },
+    {
+      "time": 3000,
+      "description": "Nước được chia vào các tuyến ống phân phối đến khu dân cư.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.28,
+        "pressure": 49.9,
+        "flowrate": 13.6
+      },
+      "branch_data": {
+        "diameter": 0.15,
+        "velocity": 0.29,
+        "pressure": 47.8,
+        "flowrate": 5.1
+      }
+    },
+    {
+      "time": 3300,
+      "description": "Nước được chia vào các tuyến ống phân phối đến khu dân cư.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.28,
+        "pressure": 49.9,
+        "flowrate": 13.6
+      },
+      "branch_data": {
+        "diameter": 0.15,
+        "velocity": 0.29,
+        "pressure": 47.8,
+        "flowrate": 5.1
+      }
+    },
+    {
+      "time": 3600,
+      "description": "Nước được chia vào các tuyến ống phân phối đến khu dân cư.",
+      "pipe_data": {
+        "diameter": 0.25,
+        "velocity": 0.28,
+        "pressure": 49.9,
+        "flowrate": 13.6
+      },
+      "branch_data": {
+        "diameter": 0.15,
+        "velocity": 0.29,
+        "pressure": 47.8,
+        "flowrate": 5.1
+      }
+    }
+  ]
+}
