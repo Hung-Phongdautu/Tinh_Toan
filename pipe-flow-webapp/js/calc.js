@@ -341,7 +341,8 @@ export function createCalc({ epanetTimeline, onOpenPipe, onApplyOverview, toast 
     // trục y của toạ độ công trình hướng lên; SVG hướng xuống
     const vb = [minX - pad, -(maxY + pad), maxX - minX + 2 * pad, maxY - minY + 2 * pad];
     svg.setAttribute('viewBox', vb.join(' '));
-    const u = span / 100;            // đơn vị vẽ ~ 1% bề rộng mạng
+    // đơn vị vẽ ~ 1% bề rộng mạng; màn hình điện thoại phóng to chữ và nút cho dễ đọc
+    const u = span / 100 * (window.innerWidth < 760 ? 1.5 : 1);
     const s = result && !stale ? result.steps[stepIdx] : (result ? result.steps[stepIdx] : null);
     const dMin = Math.min(...net.pipes.map(p => p.diam), 100), dMax = Math.max(...net.pipes.map(p => p.diam), 100);
     // mũi tên chiều dòng chảy: kích thước theo đơn vị bản vẽ, không phóng theo bề dày ống

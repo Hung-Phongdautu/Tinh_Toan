@@ -201,6 +201,8 @@ label.full textarea { resize: vertical; }
   #plan-svg { right: max(16px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 128px); bottom: 52%; }
   .plan-foot { right: max(16px, env(safe-area-inset-right, 0px)); bottom: auto; top: 49%; font-size: 10.5px; }
   .form3 { grid-template-columns: 1fr 1fr; }
+  #cam-overview { display: none !important; }
+  #plan-lock { display: none !important; }
   .brand p { display: none; }
   .brand { padding: 6px 10px 6px 8px; }
   .brand svg { width: 28px; height: 28px; }
@@ -211,6 +213,12 @@ label.full textarea { resize: vertical; }
   #panel.closed { transform: translateY(calc(100% + 20px)); opacity: 0; pointer-events: none; }
   .pin span { font-size: 11px; padding: 4px 8px; }
 }
+/* iOS/Android: ô nhập ≥ 16px để Safari không tự phóng to khi chạm */
+@media (pointer: coarse) {
+  input, textarea, select { font-size: 16px !important; }
+  table.edit input { min-width: 64px; }
+}
+.vh { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -363,7 +371,7 @@ label.full textarea { resize: vertical; }
           <li>Chạy mô phỏng thủy lực theo thời gian ngay trên trình duyệt</li>
           <li>Cảnh báo áp lực, vận tốc; sơ đồ mặt bằng; xuất CSV, .inp</li>
         </ul>
-        <label class="full" for="lic-input">Mã License<textarea id="lic-input" rows="4" spellcheck="false" autocomplete="off" placeholder="Dán mã License tại đây"></textarea></label>
+        <label class="full" for="lic-input">Mã License<textarea id="lic-input" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="Dán mã License tại đây"></textarea></label>
         <button class="btn wide" id="lic-activate">Kích hoạt License</button>
         <div class="errbox" id="lic-error" hidden></div>
         <p class="small">Chưa có License? Liên hệ chủ sở hữu qua GitHub: <b>Hung-Phongdautu</b>. Mã License chỉ lưu trong trình duyệt của bạn.</p>
@@ -382,7 +390,7 @@ label.full textarea { resize: vertical; }
           <button id="calc-sample-demo">Tuyến demo</button>
           <button id="calc-sample-loop">Mạng vòng mẫu</button>
           <label class="filebtn" for="calc-file">Nhập .inp</label>
-          <input id="calc-file" type="file" accept=".inp,.txt" hidden>
+          <input id="calc-file" type="file" class="vh">
           <button id="calc-export">Xuất .inp</button>
         </div>
         <div class="small" id="calc-netinfo"></div>
