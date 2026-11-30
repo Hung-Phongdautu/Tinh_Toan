@@ -69,7 +69,7 @@ function issueOne({ id, name, org, days, expires, features }) {
   const body = b64u(JSON.stringify(payload));
   const sig = sign('sha256', Buffer.from(body), { key: priv, dsaEncoding: 'ieee-p1363' });
   const code = `${body}.${b64u(sig)}`;
-  if (!existsSync(registryPath)) writeFileSync(registryPath, REG_HEAD + '\n', { mode: 0o600 });
+  if (!existsSync(registryPath)) writeFileSync(registryPath, '\ufeff' + REG_HEAD + '\n', { mode: 0o600 });   // BOM để Excel/Numbers/iOS đọc đúng tiếng Việt
   appendFileSync(registryPath, [id, name, org || '', today, exp, features.join(' '), code].map(csvCell).join(',') + '\n');
   used.add(id);
   return { ...payload, code };
