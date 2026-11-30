@@ -1,10 +1,7 @@
 <!DOCTYPE html>
 <!--
-  Thủy lực tuyến ống — Copyright (C) 2026 Hung-Phongdautu
-  SPDX-License-Identifier: GPL-3.0-or-later
-  Chương trình này là phần mềm tự do: bạn có thể phân phối lại và/hoặc sửa đổi theo các điều khoản
-  của Giấy phép Công cộng GNU (GPL) phiên bản 3, hoặc (tuỳ chọn) phiên bản mới hơn, do FSF công bố.
-  Chương trình được phân phối với hy vọng hữu ích nhưng KHÔNG CÓ BẤT KỲ BẢO HÀNH NÀO. Xem tệp LICENSE.
+  Thủy lực tuyến ống — Copyright (C) 2026 Hung-Phongdautu. Bảo lưu mọi quyền.
+  Chỉ được xem; cấm sao chép, sửa đổi, phân phối hay sử dụng lại. Xem tệp LICENSE.
 -->
 <html lang="vi">
 <head>
@@ -61,6 +58,11 @@ header.top > * { pointer-events: auto; }
 .tabs button[aria-selected="true"] { background: rgba(56,189,248,.18); color: #bfe9ff; box-shadow: inset 0 0 0 1px rgba(56,189,248,.45); }
 .tabs button:hover, .seg button:hover { color: var(--fg); }
 .spacer { flex: 1; }
+.tabs.pro { align-items: center; border-color: rgba(251,191,36,.35); }
+.tabs.pro button[aria-selected="true"] { background: rgba(251,191,36,.16); color: #fde68a; box-shadow: inset 0 0 0 1px rgba(251,191,36,.45); }
+.pro-tag { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px 0 8px; font-size: 11px; font-weight: 700; letter-spacing: .4px; color: #fbbf24; text-transform: uppercase; }
+.pro-tag svg { width: 13px; height: 13px; }
+.pro-tag.ok { color: var(--ok); }
 .seg { display: flex; padding: 4px; gap: 2px; }
 .seg button { font-size: 12px; padding: 6px 10px; }
 .seg button.on { background: rgba(255,255,255,.08); color: var(--fg); }
@@ -129,15 +131,76 @@ svg.spark { width: 100%; height: 86px; display: block; }
 label.chk { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; cursor: pointer; }
 label.chk input { accent-color: var(--accent); width: 15px; height: 15px; }
 
-.legal { font-size: 11px; color: var(--muted); text-align: center; padding: 2px 4px 4px; line-height: 1.5; }
+.legal { font-size: 11px; color: var(--muted); padding: 2px 4px 4px; line-height: 1.5; border-top: 0; }
+.legal summary { justify-content: center; font-weight: 500; font-size: 11px; color: var(--muted); }
+.legal summary::before { content: none; }
+.legal p { margin: 6px 0 0; }
+.lockbox { border: 1px solid rgba(251,191,36,.3); }
+.lock-ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgba(251,191,36,.14); color: #fbbf24; }
+.lock-ico svg { width: 20px; height: 20px; }
+.lock-p { margin: 0; font-size: 13px; line-height: 1.5; }
+.lock-list { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+#lic-input { font-family: var(--f-num); font-size: 11.5px; word-break: break-all; }
+.licbar { padding: 8px 12px; }
+#plan-lock { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; z-index: 2; }
+#plan-lock > div { max-width: 360px; text-align: center; display: flex; flex-direction: column; gap: 6px; padding: 22px 24px; border-radius: 16px; background: rgba(13,20,34,.8); border: 1px solid rgba(251,191,36,.35); }
+#plan-lock b { color: #fde68a; font-size: 16px; }
+#plan-lock span { color: var(--muted); font-size: 13px; }
 .legal a { color: #7dd3fc; text-decoration: none; }
 .legal a:hover { text-decoration: underline; }
+/* ---------- tab Tính toán ---------- */
+#panel.wide { width: 470px; }
+#plan { position: fixed; inset: 0; z-index: 1; background: radial-gradient(1200px 800px at 30% 40%, #13203a, var(--ink)); }
+#plan-svg { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 76px); bottom: 64px; left: max(16px, env(safe-area-inset-left, 0px)); right: 500px; width: auto; height: auto; }
+#plan-svg .lbl { fill: #cbd5e1; font-family: var(--f-ui); font-weight: 600; paint-order: stroke; stroke: #0a0f1a; stroke-width: .35%; }
+#plan-svg .lbl.bad { fill: #fca5a5; }
+#plan-svg .pp { cursor: pointer; }
+.plan-foot { position: absolute; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); right: 500px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; padding: 8px 12px; font-size: 12px; color: var(--muted); }
+.plan-leg { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.plan-leg i { display: inline-block; width: 18px; height: 4px; border-radius: 2px; }
+.plan-leg .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #ef4444; }
+.plan-leg .sq { display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: #0ea5e9; }
+.filebtn { border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); border-radius: 9px; padding: 6px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.filebtn:hover { border-color: rgba(56,189,248,.55); }
+details { border-top: 1px solid rgba(255,255,255,.06); padding-top: 8px; }
+details summary { cursor: pointer; font-weight: 700; font-size: 12.5px; list-style: none; display: flex; align-items: center; gap: 6px; }
+details summary::before { content: '▸'; color: var(--accent); transition: transform .15s; }
+details[open] summary::before { transform: rotate(90deg); }
+.cnt { font-family: var(--f-num); font-size: 11px; color: var(--muted); background: rgba(255,255,255,.06); padding: 1px 7px; border-radius: 9px; }
+.tbl { overflow-x: auto; margin: 6px 0; max-height: 300px; overflow-y: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 12px; }
+th { text-align: left; font-weight: 600; color: var(--muted); font-size: 10.5px; padding: 4px 5px; position: sticky; top: 0; background: #172235; white-space: nowrap; }
+td { padding: 3px 5px; border-top: 1px solid rgba(255,255,255,.05); white-space: nowrap; }
+td.num { font-family: var(--f-num); font-variant-numeric: tabular-nums; }
+table.edit input { width: 100%; min-width: 52px; background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.08); color: var(--fg); border-radius: 6px; padding: 4px 6px; font: 12px var(--f-num); }
+table.edit input:focus { border-color: var(--accent); outline: none; }
+table.res tr { cursor: pointer; }
+table.res tr:hover td { background: rgba(255,255,255,.03); }
+table.res tr.sel td { background: rgba(253,230,138,.1); }
+.dim { color: var(--muted); font-size: 11px; }
+.x { border: 0; background: none; color: var(--muted); font-size: 16px; cursor: pointer; padding: 0 4px; }
+.x:hover { color: var(--bad); }
+.mini { border: 1px solid rgba(56,189,248,.35); background: rgba(56,189,248,.1); color: #bfe9ff; border-radius: 7px; padding: 3px 8px; font-size: 11px; font-weight: 600; cursor: pointer; }
+.form3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.form2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.form3 label, .form2 label, label.full { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--muted); }
+.form3 input, .form2 select, label.full textarea, #calc-copy-fallback { background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.1); color: var(--fg); border-radius: 8px; padding: 6px 8px; font: 12.5px var(--f-num); width: 100%; }
+label.full textarea { resize: vertical; }
+.errbox { background: rgba(251,113,133,.1); border: 1px solid rgba(251,113,133,.4); color: #fecdd3; border-radius: 10px; padding: 8px 10px; font-size: 12px; }
+.errbox ul, .warnlist { margin: 4px 0 0; padding-left: 18px; }
+.warnlist { font-size: 11.5px; color: #fde68a; }
+.cmpbox { background: rgba(56,189,248,.08); border: 1px solid rgba(56,189,248,.3); border-radius: 10px; padding: 8px 10px; font-size: 12px; line-height: 1.5; }
+.grid4 .cell .u { display: block; margin: 0; }
 #toast { position: fixed; z-index: 40; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 80px); transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: #bfe9ff; opacity: 0; transition: opacity .25s; pointer-events: none; }
 #toast.show { opacity: 1; }
 #err { position: fixed; inset: 0; display: none; place-items: center; z-index: 50; padding: 24px; text-align: center; color: var(--muted); }
 
 /* ---------- điện thoại ---------- */
 @media (max-width: 760px) {
+  #panel.wide { width: auto; }
+  #plan-svg { right: max(16px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 128px); bottom: 52%; }
+  .plan-foot { right: max(16px, env(safe-area-inset-right, 0px)); bottom: auto; top: 49%; font-size: 10.5px; }
+  .form3 { grid-template-columns: 1fr 1fr; }
   .brand p { display: none; }
   .brand { padding: 6px 10px 6px 8px; }
   .brand svg { width: 28px; height: 28px; }
@@ -154,6 +217,14 @@ label.chk input { accent-color: var(--accent); width: 15px; height: 15px; }
 <body>
 <div id="stage"></div>
 <div id="pins" aria-hidden="false"></div>
+<div id="plan" hidden>
+  <div id="plan-lock" hidden><div><b>Khu vực cần License</b><span>Nhập mã License ở bảng bên để mở công cụ Tính toán.</span></div></div>
+  <svg id="plan-svg" role="img" aria-label="Sơ đồ mặt bằng mạng lưới"></svg>
+  <div class="plan-foot glass">
+    <span id="plan-cap">Chưa chạy mô phỏng</span>
+    <span class="plan-leg"><i style="background:#f59e0b"></i>v thấp <i style="background:#38bdf8"></i><i style="background:#2563eb"></i>v hợp lý <i style="background:#ef4444"></i>v cao · <b class="dot"></b>nút thiếu áp · <b class="sq"></b>nguồn</span>
+  </div>
+</div>
 
 <header class="top">
   <div class="brand glass">
@@ -163,6 +234,13 @@ label.chk input { accent-color: var(--accent); width: 15px; height: 15px; }
   <nav class="tabs glass" role="tablist" aria-label="Chế độ xem">
     <button id="tab-overview" role="tab" aria-selected="true" data-view="overview">Tổng quan hệ thống</button>
     <button id="tab-cfd" role="tab" aria-selected="false" data-view="cfd">Dòng chảy trong ống</button>
+  </nav>
+  <nav class="tabs pro glass" role="tablist" aria-label="Công cụ chuyên sâu — cần License">
+    <span class="pro-tag" id="pro-tag" title="Cần License của chủ sở hữu">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.6" fill="currentColor"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+      <span id="pro-tag-text">License</span>
+    </span>
+    <button id="tab-calc" role="tab" aria-selected="false" data-view="calc">Tính toán</button>
   </nav>
   <div class="spacer"></div>
   <div class="seg glass" id="cam-overview" aria-label="Góc nhìn">
@@ -185,8 +263,9 @@ label.chk input { accent-color: var(--accent); width: 15px; height: 15px; }
     <div class="view" id="view-overview">
       <section class="sec">
         <h2>Thời điểm mô phỏng <span class="chip info" id="ov-regime">EPANET · Hazen-Williams</span></h2>
+        <div class="small" id="ov-source"></div>
         <div class="row">
-          <div><span class="big num" id="ov-clock">00:00</span> <span class="small">/ 60:00 phút</span></div>
+          <div><span class="big num" id="ov-clock">00:00</span> <span class="small">/ <span id="ov-dur">60:00</span> phút</span></div>
           <button class="btn" id="ov-play" aria-label="Phát hoặc tạm dừng">❚❚ Tạm dừng</button>
         </div>
         <input id="ov-scrub" type="range" min="0" max="3600" step="1" value="0" aria-label="Thời điểm mô phỏng (giây)">
@@ -194,17 +273,17 @@ label.chk input { accent-color: var(--accent); width: 15px; height: 15px; }
       </section>
 
       <section class="sec">
-        <h2><span>Ống chính P1 · DN250 · L = 250 m</span><span class="chip" id="ov-main-chip"></span></h2>
+        <h2><span id="ov-main-title">Ống chính P1 · DN250 · L = 250 m</span><span class="chip" id="ov-main-chip"></span></h2>
         <div class="pipe-card">
           <div class="cell"><div class="k">Vận tốc</div><span class="v num" id="ov-main-v">0.00</span><span class="u">m/s</span></div>
           <div class="cell"><div class="k">Lưu lượng</div><span class="v num" id="ov-main-q">0.0</span><span class="u">L/s</span></div>
-          <div class="cell"><div class="k">Áp lực J1</div><span class="v num" id="ov-main-p">0.0</span><span class="u">m</span></div>
+          <div class="cell"><div class="k" id="ov-main-pk">Áp lực J1</div><span class="v num" id="ov-main-p">0.0</span><span class="u">m</span></div>
         </div>
-        <h2><span>Ống nhánh P2 · DN150 · L = 200 m</span><span class="chip" id="ov-br-chip"></span></h2>
+        <h2><span id="ov-br-title">Ống nhánh P2 · DN150 · L = 200 m</span><span class="chip" id="ov-br-chip"></span></h2>
         <div class="pipe-card">
           <div class="cell"><div class="k">Vận tốc</div><span class="v num" id="ov-br-v">0.00</span><span class="u">m/s</span></div>
           <div class="cell"><div class="k">Lưu lượng</div><span class="v num" id="ov-br-q">0.0</span><span class="u">L/s</span></div>
-          <div class="cell"><div class="k">Áp lực J2</div><span class="v num" id="ov-br-p">0.0</span><span class="u">m</span></div>
+          <div class="cell"><div class="k" id="ov-br-pk">Áp lực J2</div><span class="v num" id="ov-br-p">0.0</span><span class="u">m</span></div>
         </div>
         <button class="btn wide" id="ov-open-cfd">Mở dòng chảy trong ống chính →</button>
       </section>
@@ -273,9 +352,100 @@ label.chk input { accent-color: var(--accent); width: 15px; height: 15px; }
       </section>
     </div>
 
-    <p class="legal">© 2026 Hung-Phongdautu · Phần mềm tự do theo
-      <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GPL-3.0</a>, không có bảo hành ·
-      <a href="https://github.com/Hung-Phongdautu/Tinh_Toan/tree/main/pipe-flow-webapp" target="_blank" rel="noopener">Mã nguồn</a></p>
+    <!-- ========== CỔNG LICENSE ========== -->
+    <div class="view" id="view-lock" hidden>
+      <section class="sec lockbox">
+        <div class="lock-ico" aria-hidden="true"><svg viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.6" fill="currentColor"/><path d="M5.2 7V5.2a2.8 2.8 0 0 1 5.6 0V7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></div>
+        <h2 style="justify-content:flex-start">Công cụ chuyên sâu — cần License</h2>
+        <p class="lock-p">Tab <b>Tính toán</b> và các công cụ trong khu vực này chỉ dùng được khi có mã License do chủ sở hữu cấp riêng cho từng người.</p>
+        <ul class="lock-list">
+          <li>Nhập mạng lưới bằng bảng hoặc tệp EPANET .inp</li>
+          <li>Chạy mô phỏng thủy lực theo thời gian ngay trên trình duyệt</li>
+          <li>Cảnh báo áp lực, vận tốc; sơ đồ mặt bằng; xuất CSV, .inp</li>
+        </ul>
+        <label class="full" for="lic-input">Mã License<textarea id="lic-input" rows="4" spellcheck="false" autocomplete="off" placeholder="Dán mã License tại đây"></textarea></label>
+        <button class="btn wide" id="lic-activate">Kích hoạt License</button>
+        <div class="errbox" id="lic-error" hidden></div>
+        <p class="small">Chưa có License? Liên hệ chủ sở hữu qua GitHub: <b>Hung-Phongdautu</b>. Mã License chỉ lưu trong trình duyệt của bạn.</p>
+      </section>
+    </div>
+
+    <!-- ========== TÍNH TOÁN ========== -->
+    <div class="view" id="view-calc" hidden>
+      <section class="sec licbar">
+        <div class="row"><span><span class="chip ok">Đã kích hoạt</span> <span class="small" id="lic-who"></span></span>
+          <button class="btn ghost" id="lic-remove">Gỡ License</button></div>
+      </section>
+      <section class="sec">
+        <h2><span>Mạng lưới</span><span class="small" id="calc-netname" style="text-transform:none;letter-spacing:0"></span></h2>
+        <div class="pt">
+          <button id="calc-sample-demo">Tuyến demo</button>
+          <button id="calc-sample-loop">Mạng vòng mẫu</button>
+          <label class="filebtn" for="calc-file">Nhập .inp</label>
+          <input id="calc-file" type="file" accept=".inp,.txt" hidden>
+          <button id="calc-export">Xuất .inp</button>
+        </div>
+        <div class="small" id="calc-netinfo"></div>
+        <ul class="warnlist" id="calc-warn" hidden></ul>
+        <details id="calc-d-reservoirs"><summary>Nguồn (bể chứa) <span class="cnt" id="calc-n-reservoirs"></span></summary>
+          <div class="tbl"><table class="edit" id="calc-t-reservoirs"></table></div><button class="mini" data-add="reservoirs">+ Thêm nguồn</button></details>
+        <details id="calc-d-junctions"><summary>Nút tiêu thụ <span class="cnt" id="calc-n-junctions"></span></summary>
+          <div class="tbl"><table class="edit" id="calc-t-junctions"></table></div><button class="mini" data-add="junctions">+ Thêm nút</button></details>
+        <details id="calc-d-pipes" open><summary>Đường ống <span class="cnt" id="calc-n-pipes"></span></summary>
+          <div class="tbl"><table class="edit" id="calc-t-pipes"></table></div><button class="mini" data-add="pipes">+ Thêm ống</button></details>
+      </section>
+
+      <section class="sec">
+        <h2>Thời gian &amp; tiêu chí</h2>
+        <div class="form3">
+          <label>Thời gian (phút)<input id="calc-dur" inputmode="decimal"></label>
+          <label>Bước thủy lực (phút)<input id="calc-hstep" inputmode="decimal"></label>
+          <label>Bước hệ số (phút)<input id="calc-pstep" inputmode="decimal"></label>
+        </div>
+        <label class="full">Hệ số dùng nước theo bước<textarea id="calc-pattern" rows="2"></textarea></label>
+        <div class="small" id="calc-pattern-note"></div>
+        <div class="form3">
+          <label>Áp lực tối thiểu (m)<input id="calc-pmin" inputmode="decimal"></label>
+          <label>v tối thiểu (m/s)<input id="calc-vmin" inputmode="decimal"></label>
+          <label>v tối đa (m/s)<input id="calc-vmax" inputmode="decimal"></label>
+        </div>
+        <div class="row">
+          <button class="btn" id="calc-run">▶ Chạy mô phỏng</button>
+          <span class="chip warn" id="calc-run-state">Chưa chạy</span>
+        </div>
+        <div class="errbox" id="calc-errors" hidden></div>
+        <div class="small">Bộ giải gradient toàn cục (như EPANET), tổn thất Hazen-Williams, chạy ngay trong trình duyệt.</div>
+      </section>
+
+      <div id="calc-results" hidden>
+        <section class="sec">
+          <h2><span>Kết quả</span><span class="num" id="calc-step-t"></span></h2>
+          <input id="calc-step" type="range" min="0" max="0" step="1" value="0" aria-label="Bước thời gian kết quả">
+          <div class="grid4" id="calc-sum"></div>
+          <div class="tbl"><table class="res" id="calc-r-pipes"></table></div>
+          <div class="tbl"><table class="res" id="calc-r-nodes"></table></div>
+          <div class="row"><button class="btn ghost" id="calc-csv">Sao chép CSV</button>
+            <span id="calc-cmp-wrap"><button class="btn ghost" id="calc-cmp">Đối chiếu EPANET</button></span></div>
+          <div class="cmpbox" id="calc-cmp-out" hidden></div>
+          <textarea id="calc-copy-fallback" rows="4" hidden aria-label="Nội dung để sao chép"></textarea>
+        </section>
+        <section class="sec">
+          <h2>Đưa vào tab Tổng quan</h2>
+          <div class="form2">
+            <label>Ống chính<select id="calc-ov-main"></select></label>
+            <label>Ống nhánh<select id="calc-ov-branch"></select></label>
+          </div>
+          <button class="btn wide" id="calc-ov-apply">Dùng kết quả này cho cảnh Tổng quan →</button>
+        </section>
+      </div>
+    </div>
+
+    <details class="legal">
+      <summary>© 2026 Hung-Phongdautu · Bảo lưu mọi quyền · Điều khoản sử dụng</summary>
+      <p>Phần mềm được phép <b>xem</b> và dùng các tab công khai qua trang web chính thức. Tab Tính toán và các công cụ chuyên sâu chỉ dành cho người được cấp License.</p>
+      <p>Cấm sao chép, tải về lưu giữ, sửa đổi, tạo sản phẩm phái sinh, phân phối, dùng cho thương mại, giảng dạy, học tập hay nghiên cứu, vượt qua cơ chế License, hoặc dùng để huấn luyện AI khi chưa có văn bản chấp thuận của chủ sở hữu.</p>
+      <p>Kết quả chỉ mang tính tham khảo, không kèm bảo hành. Thành phần bên thứ ba: three.js (MIT), phông Be Vietnam Pro, JetBrains Mono (SIL OFL 1.1).</p>
+    </details>
   </div>
 </aside>
 

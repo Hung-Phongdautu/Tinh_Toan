@@ -1,6 +1,5 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
-// Thủy lực tuyến ống — Copyright (C) 2026 Hung-Phongdautu
-// Phần mềm tự do theo GNU GPL phiên bản 3 hoặc mới hơn; KHÔNG CÓ BẢO HÀNH. Xem tệp LICENSE.
+// Thủy lực tuyến ống — Copyright (C) 2026 Hung-Phongdautu. Bảo lưu mọi quyền.
+// Chỉ được xem; cấm sao chép, sửa đổi, phân phối hay sử dụng lại. Xem tệp LICENSE.
 
 // Cảnh tổng quan: khối địa hình cắt lớp với cửa thu, trạm bơm, ống chính, ống nhánh
 import * as THREE from 'three';

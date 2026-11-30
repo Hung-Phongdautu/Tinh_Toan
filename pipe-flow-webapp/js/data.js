@@ -1,6 +1,5 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
-// Thủy lực tuyến ống — Copyright (C) 2026 Hung-Phongdautu
-// Phần mềm tự do theo GNU GPL phiên bản 3 hoặc mới hơn; KHÔNG CÓ BẢO HÀNH. Xem tệp LICENSE.
+// Thủy lực tuyến ống — Copyright (C) 2026 Hung-Phongdautu. Bảo lưu mọi quyền.
+// Chỉ được xem; cấm sao chép, sửa đổi, phân phối hay sử dụng lại. Xem tệp LICENSE.
 
 // Kết quả mô phỏng EPANET (WNTR) — sinh từ pipe-flow-3d/data_exporter.py
 // Mạng: bể R1 (H = 50 m) → P1 DN250, L = 250 m → J1 → P2 DN150, L = 200 m → J2
@@ -19,6 +18,7 @@ export const NETWORK = {
   main:   { id: 'P1', dn: 250, length: 250, node: 'J1' },
   branch: { id: 'P2', dn: 150, length: 200, node: 'J2' },
   duration: 3600,
+  source: 'EPANET (WNTR) — tuyến demo',
 };
 
 export const TIMELINE = ROWS.map(r => ({
@@ -26,6 +26,18 @@ export const TIMELINE = ROWS.map(r => ({
   main:   { v: r[1], p: r[2], q: r[3] },
   branch: { v: r[4], p: r[5], q: r[6] },
 }));
+
+// Bản gốc kết quả EPANET, giữ lại để đối chứng bộ giải ở tab Tính toán
+export const EPANET_TIMELINE = TIMELINE.map(r => JSON.parse(JSON.stringify(r)));
+
+// Thay số liệu của cảnh Tổng quan bằng kết quả từ tab Tính toán
+export function setTimeline(rows, meta) {
+  TIMELINE.splice(0, TIMELINE.length, ...rows);
+  Object.assign(NETWORK.main, meta.main);
+  Object.assign(NETWORK.branch, meta.branch);
+  NETWORK.duration = meta.duration;
+  NETWORK.source = meta.source;
+}
 
 // EPANET báo cáo theo bậc thang (giá trị giữ nguyên trong mỗi bước thời gian thuỷ lực)
 export function sampleAt(t) {

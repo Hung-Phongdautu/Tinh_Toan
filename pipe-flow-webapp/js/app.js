@@ -1,11 +1,11 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
-// Thủy lực tuyến ống — Copyright (C) 2026 Hung-Phongdautu
-// Phần mềm tự do theo GNU GPL phiên bản 3 hoặc mới hơn; KHÔNG CÓ BẢO HÀNH. Xem tệp LICENSE.
+// Thủy lực tuyến ống — Copyright (C) 2026 Hung-Phongdautu. Bảo lưu mọi quyền.
+// Chỉ được xem; cấm sao chép, sửa đổi, phân phối hay sử dụng lại. Xem tệp LICENSE.
 
 import * as THREE from 'three';
 import { createOverview } from './overview.js';
 import { createCfd, MATERIALS } from './cfd.js';
-import { TIMELINE, NETWORK, COMPONENTS, sampleAt } from './data.js';
+import { TIMELINE, NETWORK, COMPONENTS, sampleAt, setTimeline, EPANET_TIMELINE } from './data.js';
+import { verifyLicense, savedLicense, saveLicense, clearLicense } from './license.js';
 
 const $ = (id) => document.getElementById(id);
 const stage = $('stage');
@@ -56,22 +56,34 @@ window.addEventListener('resize', resize);
 resize();
 
 // ---------- chuyển tab (#tong-quan / #dong-chay) ----------
-const HASH = { overview: 'tong-quan', cfd: 'dong-chay' };
+const HASH = { overview: 'tong-quan', cfd: 'dong-chay', calc: 'tinh-toan' };
+const fromHash = () => Object.keys(HASH).find(k => '#' + HASH[k] === location.hash) || 'overview';
 function show(view, { pushHash = true } = {}) {
   active = view;
-  for (const k of Object.keys(views)) {
+  for (const k of Object.keys(HASH)) {
     $('tab-' + k).setAttribute('aria-selected', String(k === view));
-    $('view-' + k).hidden = k !== view;
-    $('cam-' + k).hidden = k !== view;
-    views[k].controls.enabled = k === view;
+    if (k !== 'calc') $('view-' + k).hidden = k !== view;
+    if (views[k]) { $('cam-' + k).hidden = k !== view; views[k].controls.enabled = k === view; }
   }
   $('pins').hidden = view !== 'overview';
+  $('stage').hidden = view === 'calc';
+  $('plan').hidden = view !== 'calc';
+  // Khu vực chuyên sâu: chưa có License thì chỉ hiện màn hình nhập License
+  const locked = !license;
+  $('view-lock').hidden = !(view === 'calc' && locked);
+  $('view-calc').hidden = !(view === 'calc' && !locked);
+  $('plan-lock').hidden = !locked;
+  $('plan-svg').hidden = locked;
+  document.querySelector('.plan-foot').hidden = locked;
+  $('panel').classList.toggle('wide', view === 'calc');
+  if (view === 'calc' && !locked) calc?.draw();
+  resize();
   renderer.toneMapping = view === 'overview' ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
   renderer.toneMappingExposure = 1.05;
   if (pushHash && location.hash !== '#' + HASH[view]) history.replaceState(null, '', '#' + HASH[view]);
 }
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
-window.addEventListener('hashchange', () => show(location.hash === '#dong-chay' ? 'cfd' : 'overview', { pushHash: false }));
+window.addEventListener('hashchange', () => show(fromHash(), { pushHash: false }));
 
 // Điện thoại: thu gọn / mở bảng
 $('panel-toggle').addEventListener('click', () => { $('panel').classList.toggle('closed'); setTimeout(resize, 320); });
@@ -85,7 +97,7 @@ function toast(msg) {
 // =====================================================================
 // TỔNG QUAN
 // =====================================================================
-const sim = { t: 0, playing: true, speed: 3600 / 45 };   // 60 phút mô phỏng trong 45 giây
+const sim = { t: 0, playing: true, playSeconds: 45 };   // phát hết thời gian mô phỏng trong 45 giây
 let selected = null;
 
 // Nhãn ghim theo vật thể 3D
@@ -137,8 +149,13 @@ $('ov-play').addEventListener('click', () => setPlay(!sim.playing));
 
 // Biểu đồ lưu lượng ống chính (bậc thang theo bước thuỷ lực 5 phút)
 const SPARK = { w: 320, h: 86, l: 30, r: 8, t: 8, b: 20, qmax: 16 };
+function niceMax(v) {
+  const e = Math.pow(10, Math.floor(Math.log10(Math.max(v, 1e-6))));
+  return [1, 1.5, 2, 3, 4, 5, 6, 8, 10].map(k => k * e).find(x => x >= v * 1.05) || 10 * e;
+}
 function buildSpark() {
   const s = SPARK, iw = s.w - s.l - s.r, ih = s.h - s.t - s.b;
+  s.qmax = niceMax(Math.max(...TIMELINE.map(p => p.main.q)));
   const X = t => s.l + t / NETWORK.duration * iw, Y = q => s.t + ih - q / s.qmax * ih;
   let d = '';
   TIMELINE.forEach((p, i) => {
@@ -147,8 +164,12 @@ function buildSpark() {
   });
   const area = d + `H${X(NETWORK.duration)}V${Y(0)}H${X(0)}Z`;
   let g = '';
-  for (const q of [0, 5, 10, 15]) g += `<line x1="${s.l}" x2="${s.w - s.r}" y1="${Y(q)}" y2="${Y(q)}" stroke="rgba(148,163,184,.15)"/><text x="${s.l - 6}" y="${Y(q) + 3.5}" text-anchor="end" fill="#8193a8" font-size="9.5" font-family="JetBrains Mono, monospace">${q}</text>`;
-  for (const m of [0, 15, 30, 45, 60]) g += `<text x="${X(m * 60)}" y="${s.h - 5}" text-anchor="middle" fill="#8193a8" font-size="9.5" font-family="JetBrains Mono, monospace">${m}′</text>`;
+  for (const q of [0, 1, 2, 3].map(k => +(k * s.qmax / 3).toPrecision(3))) g += `<line x1="${s.l}" x2="${s.w - s.r}" y1="${Y(q)}" y2="${Y(q)}" stroke="rgba(148,163,184,.15)"/><text x="${s.l - 6}" y="${Y(q) + 3.5}" text-anchor="end" fill="#8193a8" font-size="9.5" font-family="JetBrains Mono, monospace">${q}</text>`;
+  const durMin = NETWORK.duration / 60, hrs = durMin > 120;
+  for (let k = 0; k <= 4; k++) {
+    const m = durMin * k / 4;
+    g += `<text x="${X(m * 60)}" y="${s.h - 5}" text-anchor="middle" fill="#8193a8" font-size="9.5" font-family="JetBrains Mono, monospace">${hrs ? +(m / 60).toFixed(1) + 'h' : Math.round(m) + '′'}</text>`;
+  }
   $('ov-spark').innerHTML = `${g}
     <path d="${area}" fill="rgba(56,189,248,.16)"/>
     <path d="${d}H${X(NETWORK.duration)}" fill="none" stroke="#38bdf8" stroke-width="2"/>
@@ -157,7 +178,7 @@ function buildSpark() {
     <circle id="spark-dot" r="4" fill="#fbbf24" stroke="#0a0f1a" stroke-width="1.5"/>`;
   return { X, Y };
 }
-const spark = buildSpark();
+let spark = buildSpark();
 
 function velChip(el, v) {
   if (v < 0.3) { el.className = 'chip warn'; el.textContent = 'Vận tốc thấp < 0,3 m/s'; }
@@ -165,10 +186,28 @@ function velChip(el, v) {
   else { el.className = 'chip ok'; el.textContent = 'Vận tốc hợp lý'; }
 }
 let lastStep = -1;
+function clockText(t) {
+  const mm = Math.floor(t / 60), ss = Math.floor(t % 60);
+  return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+}
+// Ghi tiêu đề ống, nguồn số liệu theo NETWORK hiện tại
+function refreshOverviewMeta() {
+  const m = NETWORK.main, b = NETWORK.branch;
+  $('ov-main-title').textContent = `Ống chính ${m.id} · DN${m.dn} · L = ${m.length} m`;
+  $('ov-br-title').textContent = `Ống nhánh ${b.id} · DN${b.dn} · L = ${b.length} m`;
+  $('ov-main-pk').textContent = `Áp lực ${m.node}`;
+  $('ov-br-pk').textContent = `Áp lực ${b.node}`;
+  $('ov-dur').textContent = clockText(NETWORK.duration);
+  $('ov-source').textContent = `Số liệu: ${NETWORK.source}`;
+  $('ov-open-cfd').textContent = `Mở dòng chảy trong ống chính ${m.id} →`;
+  document.querySelector('#cfd-load [data-pipe="main"]').textContent = `${m.id} · DN${m.dn}`;
+  document.querySelector('#cfd-load [data-pipe="branch"]').textContent = `${b.id} · DN${b.dn}`;
+  scrub.max = NETWORK.duration;
+}
+refreshOverviewMeta();
 function updateOverviewUI() {
   const s = sampleAt(sim.t);
-  const mm = Math.floor(sim.t / 60), ss = Math.floor(sim.t % 60);
-  $('ov-clock').textContent = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+  $('ov-clock').textContent = clockText(sim.t);
   if (!scrubbing) scrub.value = Math.round(sim.t);
   const x = spark.X(sim.t);
   $('spark-cur').setAttribute('x1', x); $('spark-cur').setAttribute('x2', x);
@@ -265,21 +304,92 @@ function loadPipe(which) {
   document.querySelectorAll('#cfd-load button').forEach(b => b.classList.toggle('on', b.dataset.pipe === which));
 }
 document.querySelectorAll('#cfd-load button').forEach(b => b.addEventListener('click', () => loadPipe(b.dataset.pipe)));
-$('ov-open-cfd').addEventListener('click', () => { loadPipe('main'); show('cfd'); toast('Đã nạp Q và D của ống chính P1'); });
+$('ov-open-cfd').addEventListener('click', () => { loadPipe('main'); show('cfd'); toast(`Đã nạp Q và D của ống chính ${NETWORK.main.id}`); });
+
+// =====================================================================
+// TÍNH TOÁN
+// =====================================================================
+const calcHandlers = {
+  epanetTimeline: () => EPANET_TIMELINE,
+  toast,
+  onOpenPipe({ id, q, dn, t }) {
+    cfd.set({ flowLs: Math.max(0.1, q), diameterMm: dn });
+    refreshCfdUI();
+    $('cfd-load-note').textContent = `Đang hiển thị ${id} DN${dn}, Q = ${q.toFixed(1)} L/s lúc ${clockText(t)} (kết quả tab Tính toán).`;
+    document.querySelectorAll('#cfd-load button').forEach(b => b.classList.remove('on'));
+    show('cfd');
+    toast(`Đã nạp ống ${id} từ kết quả tính toán`);
+  },
+  onApplyOverview(payload) {
+    setTimeline(payload.rows, payload);
+    refreshOverviewMeta();
+    spark = buildSpark();
+    lastStep = -1; sim.t = 0;
+    show('overview');
+    toast(`Cảnh Tổng quan đang dùng kết quả ${payload.main.id}/${payload.branch.id}`);
+  },
+};
+
+// ---------- License cho khu vực Công cụ chuyên sâu ----------
+// Module Tính toán chỉ được tải sau khi License hợp lệ
+let calc = null, license = null;
+async function ensureCalc() {
+  if (!calc) {
+    const m = await import('./calc.js');
+    calc = m.createCalc(calcHandlers);
+  }
+  return calc;
+}
+function refreshLicenseUI() {
+  const tag = $('pro-tag');
+  tag.classList.toggle('ok', !!license);
+  $('pro-tag-text').textContent = license ? 'Đã cấp' : 'License';
+  tag.title = license ? `License ${license.id} — ${license.name}` : 'Cần License của chủ sở hữu';
+  if (license) {
+    $('lic-who').textContent = `${license.name}${license.org ? ' · ' + license.org : ''} · ${license.id} · ${license.expires ? 'hết hạn ' + license.expires : 'không thời hạn'}`;
+  }
+}
+async function activate(code, { quiet = false } = {}) {
+  const r = await verifyLicense(code, 'calc');
+  if (!r.ok) {
+    if (!quiet) { $('lic-error').hidden = false; $('lic-error').textContent = r.reason; }
+    return false;
+  }
+  license = r.license;
+  saveLicense(r.code);
+  $('lic-error').hidden = true; $('lic-input').value = '';
+  await ensureCalc();
+  refreshLicenseUI();
+  if (active === 'calc') show('calc', { pushHash: false });
+  if (!quiet) toast(`Đã kích hoạt License ${license.id}`);
+  return true;
+}
+$('lic-activate').addEventListener('click', () => activate($('lic-input').value));
+$('lic-remove').addEventListener('click', () => {
+  clearLicense(); license = null; refreshLicenseUI();
+  show('calc', { pushHash: false });
+  toast('Đã gỡ License khỏi trình duyệt này');
+});
+refreshLicenseUI();
+{
+  const saved = savedLicense();
+  if (saved) activate(saved, { quiet: true }).then(ok => { if (!ok) clearLicense(); });
+}
 
 refreshCfdUI();
 
 // =====================================================================
 // VÒNG LẶP
 // =====================================================================
-show(location.hash === '#dong-chay' ? 'cfd' : 'overview', { pushHash: false });
+show(fromHash(), { pushHash: false });
 const clock = new THREE.Clock();
 let elapsed = 0;
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
   elapsed += dt;
+  if (active === 'calc') return;          // sơ đồ 2D vẽ bằng SVG, không cần dựng 3D
   if (active === 'overview') {
-    if (sim.playing && !scrubbing) sim.t = (sim.t + dt * sim.speed) % NETWORK.duration;
+    if (sim.playing && !scrubbing) sim.t = (sim.t + dt * NETWORK.duration / sim.playSeconds) % NETWORK.duration;
     const s = updateOverviewUI();
     overview.update(dt, elapsed, s);
     renderer.render(overview.scene, overview.camera);
@@ -292,4 +402,4 @@ function frame() {
 renderer.setAnimationLoop(frame);
 
 // Cho Puppeteer / kiểm thử
-window.__app = { show, sim, select, loadPipe, cfd, setPlay };
+window.__app = { show, sim, select, loadPipe, cfd, setPlay, get calc() { return calc; }, get license() { return license; } };

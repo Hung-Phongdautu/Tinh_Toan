@@ -1,0 +1,4 @@
+# Khoá bí mật ký License — tuyệt đối không đưa vào repo
+*.pem
+*.key
+license-keys/
