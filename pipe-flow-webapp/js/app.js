@@ -346,7 +346,15 @@ function refreshLicenseUI() {
   $('pro-tag-text').textContent = license ? 'Đã cấp' : 'License';
   tag.title = license ? `License ${license.id} — ${license.name}` : 'Cần License của chủ sở hữu';
   if (license) {
-    $('lic-who').textContent = `${license.name}${license.org ? ' · ' + license.org : ''} · ${license.id} · ${license.expires ? 'hết hạn ' + license.expires : 'không thời hạn'}`;
+    let left = '';
+    if (license.expires) {
+      const days = Math.max(0, Math.floor((Date.parse(license.expires + 'T23:59:59Z') - Date.now()) / 86400000));
+      left = ` · hết hạn ${license.expires.split('-').reverse().join('/')} (còn ${days} ngày)`;
+      const chip = document.querySelector('.licbar .chip');
+      chip.className = days <= 5 ? 'chip warn' : 'chip ok';
+      chip.textContent = days <= 5 ? 'Sắp hết hạn' : 'Đã kích hoạt';
+    }
+    $('lic-who').textContent = `${license.name}${license.org ? ' · ' + license.org : ''} · ${license.id}${left || ' · không thời hạn'}`;
   }
 }
 async function activate(code, { quiet = false } = {}) {

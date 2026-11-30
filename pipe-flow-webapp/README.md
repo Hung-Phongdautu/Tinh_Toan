@@ -84,8 +84,13 @@ công khai (`js/license.js`), module `js/calc.js` chỉ được tải sau khi x
 ```bash
 # Tạo cặp khoá (một lần) — khoá bí mật để NGOÀI repo
 node tools/issue-license.mjs init --key ~/.thuyluc/private.pem
-# Cấp License cho từng người
-node tools/issue-license.mjs issue --key ~/.thuyluc/private.pem --id L0002 --name "Nguyễn Văn A" --expires 2027-12-31
+# Cấp License cho một người — mặc định hiệu lực 30 ngày kể từ ngày cấp
+node tools/issue-license.mjs issue --key ~/.thuyluc/private.pem --id L0017 --name "Nguyễn Văn A"
+# Cấp hàng loạt, số hiệu tự tăng tiếp theo sổ đăng ký, không bao giờ trùng
+node tools/issue-license.mjs batch --key ~/.thuyluc/private.pem --count 15 --out ma_license.csv
 ```
+
+Mỗi mã có số hiệu riêng và hết hạn sau 30 ngày (đổi bằng `--days`). Mọi mã đã cấp được ghi vào
+sổ `licenses-registry.csv` cạnh tệp khoá bí mật (ngoài repo); công cụ từ chối cấp lại số hiệu đã có.
 
 Thu hồi: thêm `id` vào `REVOKED` trong `js/license.js` rồi đăng lại web app.
