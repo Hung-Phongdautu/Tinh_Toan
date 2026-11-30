@@ -49,3 +49,50 @@ export const LOOP = {
 };
 
 export const clone = (net) => JSON.parse(JSON.stringify(net));
+
+// ---------------------------------------------------------------------
+// Bản vẽ CAD mẫu (DXF, đơn vị mét) — có đủ các tình huống nối:
+//  • ống chính D200 gấp khúc; nhánh D110 nối chữ T vào thân ống chính (hở 2 cm)
+//  • đường D110 cắt ngang nhánh trên mặt bằng (không có điểm chung)
+//  • đoạn D160 nối tiếp ống chính, hở 3 cm ở đầu mút
+//  • nguồn là điểm trên lớp NGUON; khung tên trên lớp KHUNG_TEN (không phải ống)
+// ---------------------------------------------------------------------
+function dxf(entities) {
+  return ['0', 'SECTION', '2', 'HEADER', '9', '$INSUNITS', '70', '6', '0', 'ENDSEC',
+    '0', 'SECTION', '2', 'ENTITIES', ...entities.flat(), '0', 'ENDSEC', '0', 'EOF'].join('\n');
+}
+const LINE = (layer, x1, y1, x2, y2) => ['0', 'LINE', '8', layer, '10', x1, '20', y1, '30', 0, '11', x2, '21', y2, '31', 0];
+const LWPOLY = (layer, pts) => ['0', 'LWPOLYLINE', '8', layer, '90', pts.length, '70', 0, ...pts.flatMap(([x, y]) => ['10', x, '20', y])];
+const POINT = (layer, x, y) => ['0', 'POINT', '8', layer, '10', x, '20', y, '30', 0];
+export const DXF_SAMPLE = dxf([
+  LWPOLY('ONG_HDPE_D200', [[0, 0], [300, 0], [300, 200]]),
+  LINE('ONG_HDPE_D110', 150, -0.02, 150, -160),
+  LINE('ONG_HDPE_D110', 40, -80, 260, -80),
+  LINE('ONG_HDPE_D160', 300.03, 200, 480, 200),
+  LINE('ONG_HDPE_D110', 480, 200, 480, 40),
+  POINT('NGUON', 0, 0),
+  LWPOLY('KHUNG_TEN', [[-50, -250], [550, -250], [550, 260], [-50, 260], [-50, -250]]),
+]);
+
+// ---------------------------------------------------------------------
+// Dữ liệu GIS mẫu (GeoJSON, kinh/vĩ độ WGS84) — có thuộc tính ống và điểm
+// ---------------------------------------------------------------------
+const LON = 105.8200, LAT = 21.0300, DLON = 1 / 104000, DLAT = 1 / 111000;   // ~1 m
+const ll = (x, y) => [+(LON + x * DLON).toFixed(7), +(LAT + y * DLAT).toFixed(7)];
+const line = (ma, dn, c, pts) => ({ type: 'Feature', properties: { ma_ong: ma, dn, c_hw: c }, geometry: { type: 'LineString', coordinates: pts.map(p => ll(...p)) } });
+const pt = (props, x, y) => ({ type: 'Feature', properties: props, geometry: { type: 'Point', coordinates: ll(x, y) } });
+export const GEOJSON_SAMPLE = {
+  type: 'FeatureCollection',
+  features: [
+    line('T01', 250, 130, [[0, 0], [400, 0]]),
+    line('T02', 200, 130, [[400, 0], [700, 0], [700, 300]]),
+    line('N01', 150, 120, [[400, 0], [400, 350]]),
+    line('N02', 110, 120, [[400, 350], [700, 300]]),
+    line('N03', 110, 120, [[200, 0], [200, -250]]),
+    pt({ loai: 'nguon', cot_nuoc: 48 }, 0, 0),
+    pt({ cao_do: 4.5, nhu_cau: 3.0 }, 400, 0),
+    pt({ cao_do: 5.2, nhu_cau: 4.5 }, 700, 300),
+    pt({ cao_do: 6.0, nhu_cau: 2.5 }, 400, 350),
+    pt({ cao_do: 3.8, nhu_cau: 2.0 }, 200, -250),
+  ],
+};

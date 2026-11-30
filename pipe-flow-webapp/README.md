@@ -13,8 +13,25 @@ Web app tĩnh (HTML + ES module, không cần build) gồm ba phần:
    Nút **Nạp từ mạng lưới** lấy Q và D của P1/P2 tại thời điểm đang xem ở tab Tổng quan.
 
 3. **Tính toán** (`#tinh-toan`): công cụ gọi mô phỏng thủy lực ngay trong trình duyệt.
-   - Nhập mạng lưới bằng bảng (nguồn, nút, ống) hoặc **nạp tệp EPANET `.inp`**
-     (đơn vị SI: LPS, LPM, MLD, CMH, CMD; tổn thất H-W); có 2 mạng mẫu.
+   - **Nhập dữ liệu đầu vào — 4 cách**, cùng quy về mạng EPANET (xuất được `.inp`):
+     1. **GIS / API**: gọi URL ArcGIS FeatureServer/MapServer (tự thêm truy vấn GeoJSON), WFS
+        (tự thêm `outputFormat=application/json`) hoặc API bất kỳ trả GeoJSON / ArcGIS JSON; hoặc
+        chọn tệp GeoJSON. Chọn trường đường kính, hệ số C, mã ống; lớp điểm cho nguồn, cao độ,
+        nhu cầu. Toạ độ kinh/vĩ độ tự đổi sang mét.
+     2. **AutoCAD / ZWCAD 2026**: tệp **DXF** (Save As → DXF; DWG là định dạng đóng nên không đọc
+        trực tiếp). Đọc LINE, LWPOLYLINE, POLYLINE, ARC; bảng lớp để chọn lớp nào là ống, D và C
+        theo lớp (tự đoán từ tên lớp như `ONG_D200`), lớp điểm nào là nguồn; chọn đơn vị bản vẽ.
+     3. **EPANET .inp** (đơn vị SI: LPS, LPM, MLD, CMH, CMD; tổn thất H-W).
+     4. **Thủ công**: nhập trực tiếp vào bảng Nguồn, Nút, Đường ống.
+   - **Dựng nút khi chuyển bản vẽ** (`js/importers.js`):
+     - các đoạn nối gặp nhau: gộp đầu mút trùng nhau hoặc hở trong *dung sai nối*, tách ống tại
+       chỗ nối chữ T / chữ L;
+     - nhìn tổng thể có giao nhau: tuỳ chọn tạo nút tại điểm hai ống cắt nhau trên mặt bằng
+       (tắt mặc định vì ống vượt qua nhau thường không nối).
+     Báo số nút gộp, chữ T, điểm cắt, nút cụt, số cụm liên thông; giữ hình tuyến gấp khúc
+     (`[VERTICES]` trong `.inp`).
+   - Công cụ sau khi nhập: "→ Nguồn" để đặt nút làm bể chứa, **phân bổ tổng nhu cầu theo chiều dài
+     ống** về các nút.
    - Bộ giải `js/solver.js`: phương pháp gradient toàn cục (Todini) như EPANET, tổn thất
      Hazen-Williams, mô phỏng theo thời gian với hệ số dùng nước.
    - Kết quả theo từng bước: Q, v, độ dốc thủy lực i, cột nước, áp lực; cảnh báo theo
@@ -29,6 +46,7 @@ Web app tĩnh (HTML + ES module, không cần build) gồm ba phần:
 
 ```bash
 node tests/solver.test.mjs
+node tests/importers.test.mjs
 ```
 
 So sánh bộ giải và bộ đọc `.inp` với kết quả EPANET (WNTR) của 3 mạng: tuyến demo, mạng vòng
@@ -57,7 +75,8 @@ three.js r160 tải từ jsDelivr, font từ Google Fonts — cần mạng khi m
 | `js/data.js` | Kết quả mô phỏng EPANET nhúng sẵn (13 bước × 5 phút) |
 | `js/solver.js` | Bộ giải thủy lực mạng lưới (gradient toàn cục, Hazen-Williams) |
 | `js/inp.js` | Đọc / ghi tệp EPANET `.inp` |
-| `js/samples.js` | Mạng mẫu cho tab Tính toán |
+| `js/samples.js` | Mạng mẫu, bản vẽ DXF mẫu, dữ liệu GIS mẫu |
+| `js/importers.js` | Đọc DXF / GeoJSON / ArcGIS, dựng nút và ống, phân bổ nhu cầu |
 | `js/calc.js` | Giao diện tab Tính toán và sơ đồ mặt bằng |
 | `tests/` | Số liệu đối chứng EPANET và bài kiểm tra bộ giải |
 

@@ -77,6 +77,10 @@ export function parseInp(text) {
     else if (key === 'PATTERN TIMESTEP') time.pstep = parseTime(r[2], r[3]);
   }
   const xy = new Map((sec.COORDINATES || []).map(r => [r[0], [Number(r[1]), Number(r[2])]]));
+  // điểm gấp khúc của ống (để vẽ đúng hình tuyến)
+  const vtx = new Map();
+  for (const r of sec.VERTICES || []) { if (!vtx.has(r[0])) vtx.set(r[0], []); vtx.get(r[0]).push([Number(r[1]), Number(r[2])]); }
+  for (const p of pipes) if (vtx.has(p.id)) p.vertices = vtx.get(p.id);
   for (const n of [...junctions, ...reservoirs]) { const c = xy.get(n.id); if (c) { n.x = c[0]; n.y = c[1]; } }
   return { net: { reservoirs, junctions, pipes, patterns, defaultPattern, time }, warnings: warn, units };
 }
@@ -99,6 +103,11 @@ export function toInp(net, title = 'Thuy luc tuyen ong') {
   if (net.defaultPattern) L.push(`Pattern            ${net.defaultPattern}`);
   L.push('', '[COORDINATES]');
   for (const n of [...net.reservoirs, ...net.junctions]) if (Number.isFinite(n.x)) L.push(pad([n.id, n.x, n.y]));
+  const withV = net.pipes.filter(p => p.path && p.path.length > 2);
+  if (withV.length) {
+    L.push('', '[VERTICES]', ';Link          X-Coord        Y-Coord');
+    for (const p of withV) for (const [x, y] of p.path.slice(1, -1)) L.push(pad([p.id, x, y]));
+  }
   L.push('', '[END]', '');
   return L.join('\n');
 }

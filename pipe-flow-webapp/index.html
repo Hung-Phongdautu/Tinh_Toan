@@ -149,6 +149,20 @@ label.chk input { accent-color: var(--accent); width: 15px; height: 15px; }
 .legal a { color: #7dd3fc; text-decoration: none; }
 .legal a:hover { text-decoration: underline; }
 /* ---------- tab Tính toán ---------- */
+.methods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.methods button { border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); border-radius: 10px; padding: 7px 6px; cursor: pointer; color: var(--fg); text-align: left; display: grid; gap: 1px; min-width: 0; }
+.methods button b { font-size: 12px; }
+.methods button small { font-size: 10.5px; color: var(--muted); }
+.methods button.on { border-color: rgba(56,189,248,.6); background: rgba(56,189,248,.16); }
+.mpane, .convopts { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 10px; background: rgba(0,0,0,.18); }
+.mpane[hidden], .convopts[hidden] { display: none; }
+label.inline { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+label.inline select, label.inline input { background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.1); color: var(--fg); border-radius: 7px; padding: 4px 6px; font: 12px var(--f-num); max-width: 110px; }
+#gis-url { background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.1); color: var(--fg); border-radius: 8px; padding: 7px 8px; font: 12px var(--f-num); width: 100%; }
+.alloc { margin-top: 6px; justify-content: flex-start; flex-wrap: wrap; }
+#cad-layers td input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); }
+td.acts { display: flex; gap: 4px; align-items: center; justify-content: flex-end; }
+#cad-layers input:not([type]) { min-width: 56px; }
 #panel.wide { width: 470px; }
 #plan { position: fixed; inset: 0; z-index: 1; background: radial-gradient(1200px 800px at 30% 40%, #13203a, var(--ink)); }
 #plan-svg { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 76px); bottom: 64px; left: max(16px, env(safe-area-inset-left, 0px)); right: 500px; width: auto; height: auto; }
@@ -201,6 +215,7 @@ label.full textarea { resize: vertical; }
   #plan-svg { right: max(16px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 128px); bottom: 52%; }
   .plan-foot { right: max(16px, env(safe-area-inset-right, 0px)); bottom: auto; top: 49%; font-size: 10.5px; }
   .form3 { grid-template-columns: 1fr 1fr; }
+  .methods { grid-template-columns: 1fr 1fr; }
   #cam-overview { display: none !important; }
   #plan-lock { display: none !important; }
   .brand p { display: none; }
@@ -385,20 +400,89 @@ label.full textarea { resize: vertical; }
           <button class="btn ghost" id="lic-remove">Gỡ License</button></div>
       </section>
       <section class="sec">
-        <h2><span>Mạng lưới</span><span class="small" id="calc-netname" style="text-transform:none;letter-spacing:0"></span></h2>
-        <div class="pt">
-          <button id="calc-sample-demo">Tuyến demo</button>
-          <button id="calc-sample-loop">Mạng vòng mẫu</button>
-          <label class="filebtn" for="calc-file">Nhập .inp</label>
-          <input id="calc-file" type="file" class="vh">
-          <button id="calc-export">Xuất .inp</button>
+        <h2><span>Nhập dữ liệu đầu vào</span><span class="small" id="calc-netname" style="text-transform:none;letter-spacing:0"></span></h2>
+        <div class="methods" role="tablist" aria-label="Cách nhập mạng lưới">
+          <button role="tab" data-m="gis"><b>GIS / API</b><small>GeoJSON, ArcGIS, WFS</small></button>
+          <button role="tab" data-m="cad"><b>AutoCAD / ZWCAD</b><small>bản vẽ DXF</small></button>
+          <button role="tab" data-m="inp" class="on"><b>EPANET .inp</b><small>tệp công trình</small></button>
+          <button role="tab" data-m="manual"><b>Thủ công</b><small>nhập bảng</small></button>
         </div>
+
+        <div class="mpane" id="m-gis" hidden>
+          <label class="full" for="gis-url">Địa chỉ API GIS<input id="gis-url" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://…/FeatureServer/0  hoặc URL WFS / GeoJSON"></label>
+          <div class="pt">
+            <button id="gis-fetch">Gọi API</button>
+            <label class="filebtn" for="gis-file">Chọn tệp GeoJSON</label><input id="gis-file" type="file" class="vh">
+            <button id="gis-sample">Dữ liệu mẫu</button>
+          </div>
+          <div class="small">Nhận lớp tuyến ống (LineString) và tuỳ chọn lớp điểm (nguồn, nút có cao độ / nhu cầu). Toạ độ kinh/vĩ độ tự đổi sang mét. Máy chủ GIS cần cho phép truy cập chéo (CORS).</div>
+          <div id="gis-map" hidden>
+            <div class="small" id="gis-info"></div>
+            <div class="form3">
+              <label>Trường đường kính (mm)<select id="gis-f-diam"></select></label>
+              <label>Trường hệ số C<select id="gis-f-c"></select></label>
+              <label>Trường mã ống<select id="gis-f-id"></select></label>
+            </div>
+            <div class="form3">
+              <label>Điểm: loại (nguồn)<select id="gis-f-kind"></select></label>
+              <label>Điểm: cao độ<select id="gis-f-elev"></select></label>
+              <label>Điểm: nhu cầu (L/s)<select id="gis-f-demand"></select></label>
+            </div>
+          </div>
+        </div>
+
+        <div class="mpane" id="m-cad" hidden>
+          <div class="pt">
+            <label class="filebtn" for="cad-file">Chọn bản vẽ DXF</label><input id="cad-file" type="file" class="vh">
+            <button id="cad-sample">Bản vẽ mẫu</button>
+          </div>
+          <div class="small">Trong AutoCAD hoặc ZWCAD 2026: <b>Save As → DXF</b> rồi chọn tệp đó. Đọc LINE, POLYLINE, LWPOLYLINE, ARC; điểm / block trên lớp NGUON, BE_CHUA… làm nguồn.</div>
+          <div id="cad-map" hidden>
+            <div class="row"><span class="small" id="cad-info"></span>
+              <label class="inline">1 đơn vị bản vẽ =<select id="cad-unit"><option value="1">1 m</option><option value="0.001">1 mm</option><option value="0.01">1 cm</option></select></label></div>
+            <div class="tbl"><table class="edit" id="cad-layers"></table></div>
+          </div>
+        </div>
+
+        <div class="mpane" id="m-inp">
+          <div class="pt">
+            <label class="filebtn" for="calc-file">Chọn tệp .inp</label><input id="calc-file" type="file" class="vh">
+            <button id="calc-sample-demo">Tuyến demo</button>
+            <button id="calc-sample-loop">Mạng vòng mẫu</button>
+          </div>
+          <div class="small">Tệp EPANET hệ SI: LPS, LPM, MLD, CMH, CMD; công thức tổn thất Hazen-Williams.</div>
+        </div>
+
+        <div class="mpane" id="m-manual" hidden>
+          <div class="pt"><button id="man-new">Tạo mạng trống</button></div>
+          <div class="small">Nhập trực tiếp vào các bảng Nguồn, Nút, Đường ống bên dưới; bấm "+ Thêm" để thêm dòng.</div>
+        </div>
+
+        <div class="convopts" id="conv-opts" hidden>
+          <div class="form3">
+            <label>Dung sai nối (m)<input id="imp-tol" inputmode="decimal" value="0.05"></label>
+            <label>D mặc định (mm)<input id="imp-d" inputmode="decimal" value="110"></label>
+            <label>C mặc định<input id="imp-c" inputmode="decimal" value="140"></label>
+          </div>
+          <div class="form3">
+            <label>Cột nước nguồn (m)<input id="imp-head" inputmode="decimal" value="45"></label>
+            <label>Bán kính bắt điểm (m)<input id="imp-snap" inputmode="decimal" value="5"></label>
+            <label>Tổng nhu cầu (L/s)<input id="imp-q" inputmode="decimal" placeholder="để trống: giữ"></label>
+          </div>
+          <label class="chk"><input type="checkbox" id="imp-tee" checked disabled> Nút tại chỗ các đoạn nối gặp nhau (đầu mút trùng nhau, chữ T, chữ L)</label>
+          <label class="chk"><input type="checkbox" id="imp-cross"> Tạo nút tại điểm hai ống cắt nhau trên mặt bằng (nhìn tổng thể có giao nhau)</label>
+          <button class="btn wide" id="conv-run">Chuyển đổi thành mạng EPANET →</button>
+          <div class="cmpbox" id="conv-out" hidden></div>
+        </div>
+
+        <div class="pt"><button id="calc-export">Xuất .inp</button></div>
         <div class="small" id="calc-netinfo"></div>
         <ul class="warnlist" id="calc-warn" hidden></ul>
         <details id="calc-d-reservoirs"><summary>Nguồn (bể chứa) <span class="cnt" id="calc-n-reservoirs"></span></summary>
           <div class="tbl"><table class="edit" id="calc-t-reservoirs"></table></div><button class="mini" data-add="reservoirs">+ Thêm nguồn</button></details>
         <details id="calc-d-junctions"><summary>Nút tiêu thụ <span class="cnt" id="calc-n-junctions"></span></summary>
-          <div class="tbl"><table class="edit" id="calc-t-junctions"></table></div><button class="mini" data-add="junctions">+ Thêm nút</button></details>
+          <div class="tbl"><table class="edit" id="calc-t-junctions"></table></div><button class="mini" data-add="junctions">+ Thêm nút</button>
+          <div class="row alloc"><label class="inline">Tổng nhu cầu<input id="alloc-q" inputmode="decimal" placeholder="L/s"></label><button class="mini" id="alloc-run">Phân bổ theo chiều dài ống</button></div></details>
         <details id="calc-d-pipes" open><summary>Đường ống <span class="cnt" id="calc-n-pipes"></span></summary>
           <div class="tbl"><table class="edit" id="calc-t-pipes"></table></div><button class="mini" data-add="pipes">+ Thêm ống</button></details>
       </section>

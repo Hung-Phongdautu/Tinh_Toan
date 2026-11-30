@@ -4,7 +4,8 @@
 // Tab "Tính toán": nhập mạng lưới, gọi bộ giải, xem kết quả trên sơ đồ mặt bằng
 import { simulate } from './solver.js';
 import { parseInp, toInp } from './inp.js';
-import { DEMO, LOOP, clone } from './samples.js';
+import { DEMO, LOOP, clone, DXF_SAMPLE, GEOJSON_SAMPLE } from './samples.js';
+import { parseDXF, isDwg, guessDiameter, parseGeoJSON, projectIfGeographic, fetchGis, guessField, FIELD_HINTS, buildNetwork, allocateDemandByLength } from './importers.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -44,6 +45,9 @@ export function createCalc({ epanetTimeline, onOpenPipe, onApplyOverview, toast 
     if (!net.defaultPattern) { net.defaultPattern = 'HS'; net.patterns.HS = net.patterns.HS || [1]; }
     result = null; stale = true; stepIdx = 0; selected = null;
     autoLayout();
+    // điểm gấp khúc đọc từ .inp → đường vẽ đầy đủ
+    const xy = new Map([...net.reservoirs, ...net.junctions].map(n => [n.id, [n.x, n.y]]));
+    for (const p of net.pipes) if (!p.path && p.vertices?.length && xy.has(p.from) && xy.has(p.to)) p.path = [xy.get(p.from), ...p.vertices, xy.get(p.to)];
     renderTables(); renderTime(); renderInfo(warnings); renderResults(); draw();
   }
 
@@ -86,7 +90,7 @@ export function createCalc({ epanetTimeline, onOpenPipe, onApplyOverview, toast 
         `<thead><tr>${cols.map(c => `<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>` +
         rows.map((r, i) => `<tr>${cols.map(([k, , t]) =>
           `<td><input data-kind="${kind}" data-i="${i}" data-k="${k}" ${t === 'num' ? 'inputmode="decimal"' : ''} value="${esc(r[k] ?? '')}" aria-label="${esc(k)}"></td>`).join('')}
-          <td><button class="x" data-del="${kind}" data-i="${i}" aria-label="Xoá dòng">×</button></td></tr>`).join('') + '</tbody>';
+          <td class="acts">${kind === 'junctions' ? `<button class="mini" data-tores="${i}" title="Đặt nút này làm nguồn (bể chứa)">→ Nguồn</button>` : kind === 'reservoirs' ? `<button class="mini" data-tojun="${i}" title="Đổi nguồn thành nút tiêu thụ">→ Nút</button>` : ''}<button class="x" data-del="${kind}" data-i="${i}" aria-label="Xoá dòng">×</button></td></tr>`).join('') + '</tbody>';
     }
   }
 
@@ -123,6 +127,19 @@ export function createCalc({ epanetTimeline, onOpenPipe, onApplyOverview, toast 
     }
   });
   document.querySelector('#view-calc').addEventListener('click', (e) => {
+    const tr = e.target.closest('[data-tores]'), tj = e.target.closest('[data-tojun]');
+    if (tr) {
+      const [j] = net.junctions.splice(Number(tr.dataset.tores), 1);
+      const head = Number(String($('imp-head').value).replace(',', '.'));
+      net.reservoirs.push({ id: j.id, head: Number.isFinite(head) && head > 0 ? head : j.elev + 40, x: j.x, y: j.y });
+      renderTables(); renderInfo(); markStale(); draw(); $('calc-d-reservoirs').open = true;
+      toast(`Đã đặt ${j.id} làm nguồn — sửa cột nước H trong bảng Nguồn`); return;
+    }
+    if (tj) {
+      const [r] = net.reservoirs.splice(Number(tj.dataset.tojun), 1);
+      net.junctions.push({ id: r.id, elev: 0, demand: 0, pattern: '', x: r.x, y: r.y });
+      renderTables(); renderInfo(); markStale(); draw(); return;
+    }
     const del = e.target.closest('[data-del]');
     if (del) { net[del.dataset.del].splice(Number(del.dataset.i), 1); renderTables(); renderInfo(); markStale(); draw(); return; }
     const add = e.target.closest('[data-add]');
@@ -328,13 +345,175 @@ export function createCalc({ epanetTimeline, onOpenPipe, onApplyOverview, toast 
     await copyText(text, 'Đã tải xuống và sao chép nội dung .inp');
   });
 
+
+  // ------------------------- 4 cách nhập dữ liệu -------------------------
+  let method = 'inp';
+  function setMethod(m) {
+    method = m;
+    document.querySelectorAll('.methods [data-m]').forEach(b => { b.classList.toggle('on', b.dataset.m === m); b.setAttribute('aria-selected', String(b.dataset.m === m)); });
+    for (const k of ['gis', 'cad', 'inp', 'manual']) $('m-' + k).hidden = k !== m;
+    $('conv-opts').hidden = !(m === 'gis' && gisData) && !(m === 'cad' && cadData);
+  }
+  document.querySelectorAll('.methods [data-m]').forEach(b => b.addEventListener('click', () => setMethod(b.dataset.m)));
+  const numIn = (id, d) => { const v = Number(String($(id).value).replace(',', '.')); return Number.isFinite(v) && String($(id).value).trim() !== '' ? v : d; };
+
+  // ---- GIS ----
+  let gisData = null, gisName = '';
+  function fillSelect(id, fields, hint) {
+    const sel = $(id);
+    sel.innerHTML = '<option value="">(không dùng)</option>' + fields.map(f => `<option>${esc(f)}</option>`).join('');
+    sel.value = guessField(fields, hint);
+  }
+  function loadGis(obj, name) {
+    const d = parseGeoJSON(obj);
+    if (!d.polylines.length) throw new Error('Dữ liệu GIS không có đối tượng dạng đường (LineString) để làm tuyến ống.');
+    const proj = projectIfGeographic(d);
+    gisData = d; gisName = name;
+    fillSelect('gis-f-diam', d.fields, FIELD_HINTS.diam);
+    fillSelect('gis-f-c', d.fields, FIELD_HINTS.C);
+    fillSelect('gis-f-id', d.fields, FIELD_HINTS.id);
+    fillSelect('gis-f-kind', d.pointFields, FIELD_HINTS.kind);
+    fillSelect('gis-f-elev', d.pointFields, FIELD_HINTS.elev);
+    fillSelect('gis-f-demand', d.pointFields, FIELD_HINTS.demand);
+    $('gis-map').hidden = false;
+    $('gis-info').textContent = `${name}: ${d.polylines.length} đường, ${d.points.length} điểm${proj.geographic ? ' · toạ độ kinh/vĩ độ đã đổi sang mét' : ' · toạ độ phẳng (m)'}.`;
+    $('imp-tol').value = 0.5;
+    setMethod('gis');
+  }
+  $('gis-sample').addEventListener('click', () => { loadGis(JSON.parse(JSON.stringify(GEOJSON_SAMPLE)), 'GIS mẫu'); toast('Đã nạp dữ liệu GIS mẫu'); });
+  $('gis-file').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try { loadGis(JSON.parse(await f.text()), f.name); toast(`Đã đọc ${f.name}`); } catch (err) { showErrors([err.message || 'Tệp không phải GeoJSON hợp lệ.']); }
+    e.target.value = '';
+  });
+  $('gis-fetch').addEventListener('click', async () => {
+    const url = $('gis-url').value.trim();
+    if (!/^https?:\/\//i.test(url)) { showErrors(['Nhập địa chỉ API bắt đầu bằng https://']); return; }
+    $('gis-fetch').disabled = true; $('gis-fetch').textContent = 'Đang gọi…';
+    try { loadGis(await fetchGis(url), url.replace(/^https?:\/\//, '').split('/')[0]); toast('Đã nhận dữ liệu từ API GIS'); }
+    catch (err) { showErrors([`Không lấy được dữ liệu: ${err.message}. Nếu máy chủ chặn truy cập chéo (CORS) hoặc trang đang chạy trong khung xem trước, hãy tải GeoJSON về rồi dùng "Chọn tệp GeoJSON".`]); }
+    finally { $('gis-fetch').disabled = false; $('gis-fetch').textContent = 'Gọi API'; }
+  });
+  function gisInput() {
+    const fd = $('gis-f-diam').value, fc = $('gis-f-c').value, fi = $('gis-f-id').value;
+    const fk = $('gis-f-kind').value, fe = $('gis-f-elev').value, fq = $('gis-f-demand').value;
+    const toNum = v => { const x = Number(String(v ?? '').replace(',', '.').replace(/[^\d.\-]/g, '')); return Number.isFinite(x) && String(v ?? '').trim() !== '' ? x : NaN; };
+    const lines = gisData.polylines.map(l => {
+      let d = toNum(l.props[fd]);
+      if (Number.isFinite(d) && d < 5) d *= 1000;            // đường kính ghi theo mét
+      if (!Number.isFinite(d)) d = guessDiameter(l.props[fd]) || NaN;
+      return { pts: l.pts, diam: Number.isFinite(d) ? d : null, C: toNum(l.props[fc]) || null, id: fi ? l.props[fi] : '' };
+    });
+    const headField = guessField(gisData.pointFields, FIELD_HINTS.head);
+    const points = gisData.points.map(p => ({
+      x: p.x, y: p.y, z: p.z,
+      source: fk ? /ngu[oồ]n|source|reservoir|b[eể]|tank/i.test(String(p.props[fk] ?? '')) : false,
+      head: headField ? toNum(p.props[headField]) : NaN,
+      elev: fe ? toNum(p.props[fe]) : NaN,
+      demand: fq ? toNum(p.props[fq]) : NaN,
+    }));
+    return { lines, points, name: gisName };
+  }
+
+  // ---- CAD (DXF) ----
+  let cadData = null, cadName = '';
+  const PIPE_LAYER_RE = /ONG|ỐNG|PIPE|CAP_?NUOC|CẤP|HDPE|PVC|GANG|THEP|THÉP|TUYEN|TUYẾN|DN\d|D\d{2,3}/i;
+  const SRC_LAYER_RE = /NGUON|NGUỒN|BE_?CHUA|BỂ|RESERVOIR|SOURCE|TANK|TRAM_?BOM|NHA_?MAY/i;
+  function loadCad(text, name) {
+    const d = parseDXF(text);
+    if (!d.polylines.length) throw new Error('Bản vẽ không có đường (LINE / POLYLINE / ARC) nào.');
+    cadData = d; cadName = name;
+    const lineLayers = d.layers.filter(l => l.lines);
+    const anyPipe = lineLayers.some(l => PIPE_LAYER_RE.test(l.name) || guessDiameter(l.name));
+    $('cad-layers').innerHTML = `<thead><tr><th>Dùng</th><th>Lớp (layer)</th><th>Đường</th><th>D (mm)</th><th>C</th><th>Nguồn</th></tr></thead><tbody>` +
+      d.layers.map((l, i) => {
+        const use = l.lines && (!anyPipe || PIPE_LAYER_RE.test(l.name) || !!guessDiameter(l.name));
+        return `<tr><td>${l.lines ? `<input type="checkbox" data-cl="${i}" data-k="use" ${use ? 'checked' : ''} aria-label="Dùng lớp ${esc(l.name)} làm ống">` : ''}</td>
+          <td><b>${esc(l.name)}</b>${l.points ? ` <span class="dim">${l.points} điểm</span>` : ''}</td><td class="num">${l.lines || ''}</td>
+          <td>${l.lines ? `<input data-cl="${i}" data-k="d" inputmode="decimal" value="${guessDiameter(l.name) || ''}" placeholder="mặc định">` : ''}</td>
+          <td>${l.lines ? `<input data-cl="${i}" data-k="c" inputmode="decimal" value="" placeholder="mặc định">` : ''}</td>
+          <td>${l.points ? `<input type="checkbox" data-cl="${i}" data-k="src" ${SRC_LAYER_RE.test(l.name) ? 'checked' : ''} aria-label="Điểm trên lớp ${esc(l.name)} là nguồn">` : ''}</td></tr>`;
+      }).join('') + '</tbody>';
+    $('cad-unit').value = String(d.unitScale && [1, 0.001, 0.01].includes(d.unitScale) ? d.unitScale : 1);
+    $('cad-info').textContent = `${name}: ${d.polylines.length} đường, ${d.points.length} điểm, ${d.layers.length} lớp${d.insunits ? '' : ' · bản vẽ không ghi đơn vị, hãy chọn'}`;
+    $('cad-map').hidden = false;
+    $('imp-tol').value = 0.05;
+    setMethod('cad');
+  }
+  $('cad-sample').addEventListener('click', () => { loadCad(DXF_SAMPLE, 'Bản vẽ mẫu.dxf'); toast('Đã nạp bản vẽ DXF mẫu'); });
+  $('cad-file').addEventListener('change', async (e) => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      const buf = new Uint8Array(await f.arrayBuffer());
+      if (isDwg(buf)) throw new Error('Đây là tệp DWG (định dạng đóng của Autodesk, trình duyệt không đọc được). Trong AutoCAD / ZWCAD chọn Save As → DXF rồi nạp tệp DXF.');
+      loadCad(new TextDecoder('utf-8').decode(buf), f.name);
+      toast(`Đã đọc bản vẽ ${f.name}`);
+    } catch (err) { showErrors([err.message]); }
+    e.target.value = '';
+  });
+  function cadInput() {
+    const unit = Number($('cad-unit').value) || 1;
+    const cfg = cadData.layers.map(() => ({}));
+    document.querySelectorAll('#cad-layers [data-cl]').forEach(el => {
+      const c = cfg[Number(el.dataset.cl)];
+      if (el.type === 'checkbox') c[el.dataset.k] = el.checked;
+      else { const v = Number(String(el.value).replace(',', '.')); c[el.dataset.k] = Number.isFinite(v) && el.value.trim() ? v : null; }
+    });
+    const byName = new Map(cadData.layers.map((l, i) => [l.name, cfg[i]]));
+    const sc = (p) => [p[0] * unit, p[1] * unit, Number.isFinite(p[2]) ? p[2] * unit : NaN];
+    const lines = cadData.polylines.filter(l => byName.get(l.layer)?.use)
+      .map(l => ({ pts: l.pts.map(sc), diam: byName.get(l.layer).d || null, C: byName.get(l.layer).c || null }));
+    if (!lines.length) throw new Error('Chưa chọn lớp nào làm ống — đánh dấu cột "Dùng" trong bảng lớp.');
+    const points = cadData.points.filter(p => byName.get(p.layer)?.src).map(p => ({ x: p.x * unit, y: p.y * unit, source: true, head: NaN }));
+    return { lines, points, name: cadName };
+  }
+
+  // ---- chuyển đổi ----
+  $('conv-run').addEventListener('click', () => {
+    try {
+      const inp = method === 'gis' ? gisInput() : cadInput();
+      const r = buildNetwork(inp.lines, inp.points, {
+        tol: numIn('imp-tol', 0.05), splitCrossings: $('imp-cross').checked,
+        defaultDiam: numIn('imp-d', 110), defaultC: numIn('imp-c', 140),
+        defaultHead: numIn('imp-head', 45), sourceRadius: numIn('imp-snap', 5),
+      });
+      const q = numIn('imp-q', NaN);
+      if (Number.isFinite(q) && q > 0) allocateDemandByLength(r.net, q);
+      const st = r.stats;
+      loadNet(r.net, `${inp.name} → EPANET`, r.warnings);
+      $('conv-out').hidden = false;
+      $('conv-out').innerHTML = `Đã chuyển <b>${st.linesIn}</b> đường thành <b>${st.pipes}</b> ống, <b>${st.nodes}</b> nút, tổng dài <b class="num">${Math.round(st.length).toLocaleString('vi-VN')} m</b>.
+        Nút tại chỗ nối: gộp đầu mút <b>${st.merged}</b>, chữ T <b>${st.tees}</b>, điểm cắt trên mặt bằng <b>${st.crossings}</b>${st.crossingsSkipped ? ` (bỏ qua ${st.crossingsSkipped})` : ''}; nút cụt ${st.deadEnds}; nguồn ${st.sources}; ${st.components} cụm liên thông.
+        <span class="dim">Kiểm tra bảng bên dưới, đặt nguồn và nhu cầu nếu còn thiếu, rồi Chạy mô phỏng hoặc Xuất .inp.</span>`;
+      $('calc-errors').hidden = true;
+      toast(`Đã chuyển đổi: ${st.pipes} ống, ${st.nodes} nút`);
+    } catch (err) { showErrors([err.message]); }
+  });
+
+  // ---- thủ công ----
+  $('man-new').addEventListener('click', () => {
+    loadNet({ reservoirs: [{ id: 'R1', head: 50, x: 0, y: 0 }], junctions: [], pipes: [], patterns: { HS: [1] }, defaultPattern: 'HS', time: { duration: 0, hstep: 3600, pstep: 3600 } }, 'Mạng nhập thủ công');
+    $('calc-d-junctions').open = true;
+    toast('Đã tạo mạng trống — thêm nút và ống trong bảng');
+  });
+
+  // ---- phân bổ nhu cầu theo chiều dài ----
+  $('alloc-run').addEventListener('click', () => {
+    const q = numIn('alloc-q', NaN);
+    if (!(q > 0)) { toast('Nhập tổng nhu cầu (L/s) lớn hơn 0'); return; }
+    const per = allocateDemandByLength(net, q);
+    renderTables(); markStale(); draw();
+    toast(`Đã phân bổ ${q} L/s — ${(per * 1000).toFixed(3)} L/s trên 1 km ống`);
+  });
+
   // ------------------------- sơ đồ mặt bằng (SVG) -------------------------
   const svg = $('plan-svg');
   function draw() {
     const all = [...net.reservoirs.map(r => ({ ...r, R: true })), ...net.junctions];
     const pos = new Map(all.map(n => [n.id, n]));
     if (!all.length) { svg.innerHTML = ''; return; }
-    const xs = all.map(n => n.x), ys = all.map(n => n.y);
+    const vx = net.pipes.flatMap(p => (p.path || []).slice(1, -1));
+    const xs = [...all.map(n => n.x), ...vx.map(v => v[0])], ys = [...all.map(n => n.y), ...vx.map(v => v[1])];
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
     const span = Math.max(maxX - minX, maxY - minY, 1);
     const pad = span * 0.12;
@@ -353,18 +532,23 @@ export function createCalc({ epanetTimeline, onOpenPipe, onApplyOverview, toast 
       const r = s?.pipes[p.id];
       const w = 0.5 + 1.3 * (p.diam - dMin) / Math.max(1, dMax - dMin);
       const col = r ? velColor(r.v, lim) : '#64748b';
-      let [x1, y1, x2, y2] = [a.x, -a.y, b.x, -b.y];
-      if (r && r.q < 0) [x1, y1, x2, y2] = [x2, y2, x1, y1];     // mũi tên theo chiều dòng chảy thực
+      // hình tuyến: đầu mút theo toạ độ nút hiện tại, giữa là các điểm gấp khúc
+      let pts = [[a.x, -a.y], ...(p.path || []).slice(1, -1).map(([x, y]) => [x, -y]), [b.x, -b.y]];
+      if (r && r.q < 0) pts = pts.reverse();                        // mũi tên theo chiều dòng chảy thực
+      const mi = Math.floor((pts.length - 1) / 2);                  // đoạn giữa để đặt nhãn và mũi tên
+      let [x1, y1] = pts[mi], [x2, y2] = pts[mi + 1];
       const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+      const ptsStr = pts.map(q => q.join(',')).join(' ');
       // pháp tuyến hướng lên để đặt nhãn ống lệch khỏi đường ống
       const len = Math.hypot(x2 - x1, y2 - y1) || 1;
       let nx = -(y2 - y1) / len, ny = (x2 - x1) / len;
       if (ny > 0) { nx = -nx; ny = -ny; }
       const isSel = selected?.kind === 'pipe' && selected.id === p.id;
       out += `<g class="pp" data-sel="pipe:${esc(p.id)}"><title>${esc(p.id)} · DN${p.diam} · L=${p.length} m${r ? ` · Q=${fmt(r.q, 2)} L/s · v=${fmt(r.v, 2)} m/s` : ''}</title>
-        <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="${4 * u}"/>
-        ${isSel ? `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#fde68a" stroke-width="${(w + 1.2) * u}" stroke-linecap="round" opacity=".55"/>` : ''}
-        <polyline points="${x1},${y1} ${mx},${my} ${x2},${y2}" fill="none" stroke="${col}" stroke-width="${w * u}" stroke-linecap="round" ${r ? 'marker-mid="url(#flow)"' : ''}/>
+        <polyline points="${ptsStr}" fill="none" stroke="transparent" stroke-width="${4 * u}"/>
+        ${isSel ? `<polyline points="${ptsStr}" fill="none" stroke="#fde68a" stroke-width="${(w + 1.2) * u}" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/>` : ''}
+        <polyline points="${ptsStr}" fill="none" stroke="${col}" stroke-width="${w * u}" stroke-linecap="round" stroke-linejoin="round"/>
+        ${r ? `<polyline points="${x1},${y1} ${mx},${my} ${x2},${y2}" fill="none" stroke="none" marker-mid="url(#flow)"/>` : ''}
         <text x="${mx + nx * 2.4 * u}" y="${my + ny * 2.4 * u + 0.7 * u}" font-size="${1.9 * u}" text-anchor="middle" class="lbl">${esc(p.id)}${r ? ` · ${fmt(r.v, 2)} m/s` : ` · DN${p.diam}`}</text></g>`;
     }
     for (const n of all) {
